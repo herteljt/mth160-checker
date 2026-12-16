@@ -4,11 +4,11 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.5.5';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.5.7';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
-    templateVersion: '1.2.4',       // current student template. Only major.minor must match
+    templateVersion: '1.2.6',       // current student template. Only major.minor must match
     cover: {                          // the Submission Info tab (first tab of the template)
       sheet: 'Submission Info', name: 'B6', people: 'B7', minutes: 'B8', ai: 'B9', aiHow: 'B10', sources: 'B11', unfinished: 'B12',
       reflection: 'A16', signature: 'B22', date: 'B23', code: 'B27', reflectionWords: [200, 250]
@@ -32,6 +32,8 @@
     },
     rates: [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37],
     minIfPerFiler: 7,
+    // APY tab: at least one IF must appear in F1 or in this logic area (F1 may simply join text, e.g. ="Bank "&B27)
+    apy: { logic: 'B23:B34' },
     // Credit card interest tab (extra credit): inputs B5:B10, outputs B12:B14, daily table D5:F34 (30 days)
     card: { logic: 'E5:E34', minIf: 30, days: 30, daysInYear: 365 },
     // Automated points. All-or-nothing: a category earns its points only if every check in it passes.
@@ -287,10 +289,12 @@
     for (const name of REQUIRED.concat(OPTIONAL)) {
       present[name] = wb.SheetNames.includes(name);
       if (!present[name]) { if (REQUIRED.includes(name)) { tabsOk = false; instrOk = false; item(st, false, 'Tab "' + name + '" exists', 'Not found. Tab names must match the template exactly.'); } continue; }
-      let text = ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'D2'].map((a) => { const c = cellAt(name, a); return c && typeof c.v === 'string' ? c.v : ''; }).join(' ').replace(/Instructions:?/i, '').trim();
-      const hasI = text.length >= CONFIG.minInstructionChars;
+      // Template hint lines (cells starting with "Hint") do not count as the student's instructions.
+      let text = ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'D2'].map((a) => { const c = cellAt(name, a); const v = c && typeof c.v === 'string' ? c.v : ''; return /^\s*hint\b/i.test(v) ? '' : v; }).join(' ').replace(/Instructions:?/i, '').trim();
+      const blanks = /_{3,}/.test(text);   // unfilled fill-in-the-blank sample text
+      const hasI = text.length >= CONFIG.minInstructionChars && !blanks;
       if (REQUIRED.includes(name) && !hasI) instrOk = false;
-      item(st, hasI, '"' + name + '" has written instructions (A1:D2)', text.length + ' characters found');
+      item(st, hasI, '"' + name + '" has written instructions (A1:D2)', blanks ? 'Fill in or replace the blanks (____) in your instructions.' : text.length + ' characters found');
     }
 
     // Function rules
@@ -324,7 +328,14 @@
       if (n < CONFIG.minIfPerFiler) taxLogicOk = false;
       item(lg, n >= CONFIG.minIfPerFiler, name + ': at least ' + CONFIG.minIfPerFiler + ' IF formulas in ' + t.logic, n + ' found');
     }
-    if (present[APY]) { const f = formulaOf(APY, 'F1'); apyLogicOk = !!(f && /\bIF\s*\(/i.test(f)); item(lg, apyLogicOk, 'APY: F1 uses an IF statement', f ? '=' + f : 'F1 has no formula'); }
+    if (present[APY]) {
+      const f = formulaOf(APY, 'F1'); const rg = XLSX.utils.decode_range(CONFIG.apy.logic); let n = (f && /\bIF\s*\(/i.test(f)) ? 1 : 0;
+      for (let r = rg.s.r; r <= rg.e.r; r++) for (let c = rg.s.c; c <= rg.e.c; c++) {
+        const g = formulaOf(APY, XLSX.utils.encode_cell({ r, c })); if (g && /\bIF\s*\(/i.test(g)) n++;
+      }
+      apyLogicOk = n >= 1;
+      item(lg, apyLogicOk, 'APY: an IF statement is used in F1 or in the logic area (' + CONFIG.apy.logic + ')', n + ' IF formula(s) found');
+    }
 
     let cardLogicOk = true;
     if (present[CARD]) {

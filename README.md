@@ -21,7 +21,7 @@ Points are set in `CONFIG.points` in `checker.js`. A category earns its points o
 | Instructions on every tab | 10 | Written instructions present in A1:D2 on each required tab (quality is graded by hand) |
 | Each financial calculator | 8 x 5 | Every randomized test case passes, and answers are formulas, not typed numbers |
 | Federal Income Tax Estimator | 8 | All tests pass and each filer's logic area (D4:J12, D19:J27) holds at least 7 IF formulas |
-| APY Comparison Calculator | 7 | All tests pass and F1 uses an IF statement |
+| APY Comparison Calculator | 7 | All tests pass and at least one IF is used in F1 or the logic area (B23:B34) |
 | Extra credit: Credit Card Interest | 2 | All five randomized scenarios pass (outputs and every one of the 30 daily rows), answers are formulas, and each balance in E5:E34 uses an IF statement |
 
 The first tab of the template, Submission Info, holds the student's name, who they worked with, time spent, AI statement, reflection, honor statement, and the submission code. It is not part of the score and not fingerprinted: the checker lists missing fields under "Things to fix", and the grader shows them with the reflection. Instruction quality, scratchwork, and the reflection are graded by hand.
@@ -30,7 +30,7 @@ Code status values: `OK`, `OK_GRADING_SEED_DIFFERS`, `FILE_CHANGED`, `CLAIM_MISM
 
 ## Submission code
 After a check, the page shows a code such as
-`MTH160|1.5.5|Jordan_Smith|B111|C11111|T1|A1|E1|P81|S600473659|F1332120e|KDZR`
+`MTH160|1.5.7|Jordan_Smith|B111|C11111|T1|A1|E1|P81|S600473659|F1332120e|KDZR`
 (version, student, pass flags by category, points, test seed, file fingerprint, checksum).
 Students paste it into the Submission Info tab (the first tab of the template), save the file under the same name, and submit it. The instructor tools read the code out of each spreadsheet, so no quiz export is needed. The code cell is left out of the file fingerprint, so pasting the code does not change it, but any later change to the work does. The code is not tamper-proof (the checker runs in the browser), so the instructor tools recompute everything from the uploaded file.
 
@@ -48,7 +48,7 @@ tax brackets and rates, test incomes, and the number of IF formulas required.
 If the template's cell layout changes, update the cell addresses in `buildCases` and `testValues`.
 
 ## Versioning
-Current release: **1.5.5** (see `CHANGELOG.md`). The checker shows its version and the expected template
+Current release: **1.5.7** (see `CHANGELOG.md`). The checker shows its version and the expected template
 version in the page header and in every report. A file built on a different MAJOR or MINOR template version
 fails the version check; PATCH differences are ignored.
 
