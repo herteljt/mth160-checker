@@ -4,6 +4,18 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.5.9 (Fall 2026)
+- Student page: a red warning box at the top when the Submission Info tab is empty or incomplete (lists each missing item and says the reflection is scored from that tab), a softer "Last step: paste your submission code" box when only the code is missing, and a warning beside the reflection checkbox when the word count is outside 200 to 250.
+
+## 1.5.8 (Fall 2026)
+- Student page: "Estimated grade" box with two checkboxes (reflection, scratchwork). Checked items add 10 points each to the automated points and the page shows the total out of 100, the percent, and the letter grade from the class scale (A 92+, AB 88, B 82, BC 78, C 72, D 62, F below). The scale and manual points are in CONFIG (manual, gradeScale).
+
+## 1.5.7 (Fall 2026)
+- Template 1.2.6: every calculator tab has a gray "Hint (delete this line)" fill-in-the-blank starter under Instructions. The checker ignores cells that start with "Hint" and does not count instructions that still contain blanks (____).
+
+## 1.5.6 (Fall 2026)
+- APY Comparison Calculator: the IF requirement is now met by an IF in F1 or anywhere in the logic area (B23:B34), so ="Bank "&B27 is accepted when B27 holds the logic. Template 1.2.5: the APY logic note allows the & symbol.
+
 ## 1.5.5 (Fall 2026)
 - Template 1.2.4: the Credit Card Interest daily table (E5:F34) is now a yellow LOGIC AREA, matching the other tabs. Row 35 shows the Average of the daily balances (E35) and the Total interest (F35), so the Average Daily Balance answer (B13) uses E35 directly.
 

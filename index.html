@@ -30,6 +30,15 @@
   details.more{margin:.6rem 0}
   details.more>summary{cursor:pointer;font-weight:600}
   .fixhead{color:#b71c1c}.workhead{color:#1b5e20}
+  .gradebox{border:1px solid #ccc;border-radius:6px;padding:.6rem .9rem;margin:.8rem 0;background:#fafafa}
+  .gradebox h2{margin:0 0 .4rem}
+  .gradebox label{display:block;margin:.2rem 0}
+  .gradeout{font-size:1.2rem;font-weight:700;margin:.5rem 0 .2rem}
+  .warnbox{border:2px solid #c62828;background:#fdecea;border-radius:6px;padding:.6rem .9rem;margin:1rem 0}
+  .warnbox h2{margin:0 0 .3rem;color:#b71c1c}
+  .warnbox ul{margin:.3rem 0 .3rem 1.2rem;padding:0}
+  .warnbox.soft{border-color:#e0a030;background:#fff6e5}.warnbox.soft h2{color:#8a5a00}
+  .refwarn{color:#b71c1c;font-size:.9rem}
   .allgood{padding:.5rem .7rem;border-left:4px solid #2e7d32;background:#eef7ee}
 </style>
 </head>
@@ -39,6 +48,7 @@
 Each run uses new random test values, so run it again after fixing errors.</p>
 <input type="file" id="f" accept=".xlsx">
 <div id="summary"></div>
+<div id="warn"></div>
 <div id="score"></div>
 <div id="fix"></div>
 <div id="works"></div>
@@ -78,10 +88,41 @@ function donut(earned, max) {
   return svg;
 }
 
+
+// Estimated grade: automated points + checked manual items, against the class grading scale.
+const manualChecked = { reflection: false, scratchwork: false };
+function gradeBox(res) {
+  const M = Checker.CONFIG.manual, S = Checker.CONFIG.gradeScale;
+  const box = el('div', 'gradebox');
+  box.appendChild(el('h2', '', 'Estimated grade'));
+  const out = el('div', 'gradeout'), sub = el('div', 'note');
+  const mk = (key, text) => {
+    const lab = el('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = manualChecked[key];
+    cb.addEventListener('change', () => { manualChecked[key] = cb.checked; update(); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + text)); return lab;
+  };
+  box.appendChild(mk('reflection', 'My reflection (200 to 250 words) is complete on the Submission Info tab. Adds ' + M.reflection + ' points.'));
+  const rw = res.cover && res.cover.words, rr = Checker.CONFIG.cover.reflectionWords;
+  if (res.cover && res.cover.present && !(rw >= rr[0] && rw <= rr[1])) box.appendChild(el('div', 'refwarn', rw ? 'Your reflection on the Submission Info tab has ' + rw + ' words; it needs ' + rr[0] + ' to ' + rr[1] + '.' : 'No reflection was found on the Submission Info tab.'));
+  box.appendChild(mk('scratchwork', 'My scratchwork PDF is complete. Adds ' + M.scratchwork + ' points.'));
+  const update = () => {
+    const manual = (manualChecked.reflection ? M.reflection : 0) + (manualChecked.scratchwork ? M.scratchwork : 0);
+    const total = res.score.core + res.score.extra + manual, pct = total / M.total * 100;
+    const letter = S.find((g) => pct >= g[1])[0];
+    out.textContent = total + ' / ' + M.total + ' (' + (Math.round(pct * 10) / 10) + '%), grade ' + letter;
+    sub.textContent = 'Automated points ' + res.score.core + (res.score.extra ? ' + ' + res.score.extra + ' extra credit' : '') + (manual ? ' + ' + manual + ' for the items you checked' : '') + '.';
+  };
+  box.appendChild(out); box.appendChild(sub);
+  box.appendChild(el('p', 'note', 'This is an estimate. Checking a box assumes full credit for that item; your instructor scores the reflection and scratchwork. Scale: ' +
+    S.slice(0, 6).map((g) => g[0] + ' ' + g[1] + '%+').join(', ') + ', F below ' + S[5][1] + '%.'));
+  update();
+  return box;
+}
+
 $('f').addEventListener('change', async (ev) => {
   const file = ev.target.files[0]; if (!file) return;
-  const sum = $('summary'), sc = $('score'), fix = $('fix'), works = $('works');
-  for (const n of [sc, fix, works]) n.textContent = '';
+  const sum = $('summary'), sc = $('score'), fix = $('fix'), works = $('works'), warn = $('warn');
+  for (const n of [warn, sc, fix, works]) n.textContent = '';
   $('codewrap').hidden = true; $('copied').textContent = '';
   sum.textContent = 'Checking...';
   try {
@@ -89,6 +130,26 @@ $('f').addEventListener('change', async (ev) => {
     const seedParam = new URLSearchParams(location.search).get('seed');
     const res = Checker.run({ XLSX, HyperFormula, data, fileName: file.name, seed: seedParam ? +seedParam : undefined });
     sum.textContent = res.passed + ' checks passed, ' + res.failed + ' failed (checker v' + res.version + ', test seed ' + res.seed + ')';
+
+    // Prominent warning when the Submission Info tab is incomplete (the code item is expected to be missing until the last step).
+    const cov = res.sections.find((x) => x.title === 'Submission Info tab');
+    if (cov) {
+      const isCode = (i) => /^Submission code/.test(i.text);
+      const items = cov.items.filter((i) => !isCode(i)), miss = items.filter((i) => !i.ok), codeBad = cov.items.some((i) => isCode(i) && !i.ok);
+      if (miss.length) {
+        const all = miss.length === items.length;
+        const w = el('div', 'warnbox');
+        w.appendChild(el('h2', '', all ? 'Your Submission Info tab is empty or was skipped' : 'Your Submission Info tab is incomplete (' + miss.length + ' of ' + items.length + ' items)'));
+        w.appendChild(el('p', '', 'This tab is part of your submission. Your reflection is scored from it, and your instructor reads it when grading. Complete it before you submit:'));
+        const ul = el('ul'); miss.forEach((i) => ul.appendChild(el('li', '', i.text + (i.detail ? ' (' + i.detail + ')' : '')))); w.appendChild(ul);
+        warn.appendChild(w);
+      } else if (codeBad) {
+        const w = el('div', 'warnbox soft');
+        w.appendChild(el('h2', '', 'Last step: paste your submission code'));
+        w.appendChild(el('p', '', 'The rest of your Submission Info tab is filled in. Paste the code shown below into the Submission Info tab, save the file, and submit it.'));
+        warn.appendChild(w);
+      }
+    }
 
     // Score: donut + legend + collapsed detailed breakdown
     const box = el('div', 'scorebox');
@@ -104,6 +165,7 @@ $('f').addEventListener('change', async (ev) => {
     side.appendChild(el('p', 'note', 'A category earns its points only when every check in it passes. Instructions quality, scratchwork, and your reflection are graded separately.'));
     box.appendChild(side);
     sc.appendChild(box);
+    sc.appendChild(gradeBox(res));
 
     const more = el('details', 'more'); more.appendChild(el('summary', '', 'Show detailed breakdown by category'));
     const tb = el('table'); const hd = el('tr'); ['Category', 'Points'].forEach((h) => hd.appendChild(el('th', '', h))); tb.appendChild(hd);

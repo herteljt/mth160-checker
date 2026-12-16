@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.5.7';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.5.9';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -43,6 +43,9 @@
       calc: { 'Simple Interest': 8, 'Compound Interest': 8, 'Continuous Compounded Interest': 8, 'Future Value': 8, 'Present Value': 8 },
       tax: 8, apy: 7, ec: 2
     },
+    // Points scored by hand (shown on the student page as optional checkboxes) and the class grading scale (lower bounds, percent)
+    manual: { reflection: 10, scratchwork: 10, total: 100 },
+    gradeScale: [['A', 92], ['AB', 88], ['B', 82], ['BC', 78], ['C', 72], ['D', 62], ['F', 0]],
     // Values students must leave typed in the input cells (the published test values)
     testValues: {
       'Simple Interest': { B5: 3000, B6: 0.045, B7: 3, B11: 3405, B13: 0.045, B14: 3, B18: 3405, B19: 3000, B21: 3, F4: 3405, F5: 3000, F6: 0.045, F12: 3000, F13: 0.045, F14: 3 },
