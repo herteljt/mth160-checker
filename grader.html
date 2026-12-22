@@ -22,6 +22,8 @@
   tr.row.flag td:first-child{border-left:4px solid #c62828}
   tr.row.good td:first-child{border-left:4px solid #2e7d32}
   .warn{color:#b71c1c;font-weight:600}
+  mark.k-learned,.kwchip.k-learned{background:#cfe8ff}mark.k-tools,.kwchip.k-tools{background:#e0d4ff}mark.k-career,.kwchip.k-career{background:#cdeccd}mark.k-growth,.kwchip.k-growth{background:#ffe3b3}
+  .kwline{margin:.3rem 0}.kwchip{display:inline-block;padding:0 .4rem;margin:0 .3rem .2rem 0;border-radius:3px;font-size:.82rem}.kwnone{color:#b71c1c;font-weight:600;font-size:.85rem}
   tr.detail td{background:#fafafa;font-size:.85rem}
   .detail ul{margin:.2rem 0 .2rem 1.1rem;padding:0}
   code{font-family:monospace;font-size:.85rem;word-break:break-word}
@@ -52,7 +54,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
 
   <h3>Columns</h3>
   <table class="kt">
-    <tr><th>Auto score</th><td>Points earned by the automated checks, as "earned / possible". Extra credit is shown as "+ 2 EC". A category earns its points only if every check in it passes.</td></tr>
+    <tr><th>Auto score</th><td>Points earned, as "earned / possible" (out of 90: the 80 automated points plus 10 for having a reflection). Extra credit is shown as "+ 2 EC". A category earns its points only if every check in it passes.</td></tr>
     <tr><th>Categories without points</th><td>Which categories lost points. Click the row for the exact failed checks.</td></tr>
     <tr><th>Code</th><td>Whether the submission code matches the file (see below). The word in parentheses says where the code was found: <b>file</b> (pasted in the spreadsheet) or <b>quiz</b> (quiz export).</td></tr>
     <tr><th>Submission Info</th><td>"complete", or the fields on the student's Submission Info tab that are missing or wrong: name, people worked with, minutes, AI statement, AI description (when AI was used), reflection length (200 to 250 words), signature, and whether the typed name matches the file name. This is not part of the automated score. Any issue puts the row in the review list.</td></tr>
@@ -61,7 +63,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
 
   <h3>Categories that can lose points</h3>
   <table class="kt">
-    <tr><th>Template and layout</th><td>File name is not First_Last.xlsx, the template version is not current, or a required tab is missing.</td></tr>
+    <tr><th>Template and layout</th><td>The template version is not current, or a required tab is missing. (A file name that is not First_Last.xlsx is noted in the row details but costs no points.)</td></tr>
     <tr><th>Only allowed operations</th><td>A function other than IF, AND, OR, LN or EXP was used (the template's own SUM cells are allowed).</td></tr>
     <tr><th>Instructions on every tab</th><td>A tab has no written instructions in A1:D2. This checks that text exists, not whether it is good.</td></tr>
     <tr><th>Each calculator, tax, APY</th><td>A randomized test failed, or an answer cell holds a typed number instead of a formula. Tax also needs at least 7 IF formulas per filer in the logic area, and APY needs an IF in F1.</td></tr>
@@ -93,7 +95,8 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <table class="kt">
     <tr><th>Worked with, minutes</th><td>Self-reported. Unusually low times, or several students with the same unusual answers, are worth a look. They are not evidence on their own.</td></tr>
     <tr><th>AI statement</th><td>The student chose "did not use AI tools" or "used AI tools" and described how. Compare it with what you see in the work.</td></tr>
-    <tr><th>Feedback</th><td>Each row's details include a text box with short feedback for the student: a greeting by first name, the automated score, each category that lost points with a one-line reason, and any Submission Info items to fix. Click in the box to select all, then copy it into SpeedGrader. The optional closing line (under step 3) is added to the end. The reflection is never mentioned. The CSV has the same text in its last column.</td></tr>
+    <tr><th>Feedback</th><td>Each row's details include a text box with short feedback for the student: a greeting by first name, the automated score, each category that lost points with a one-line reason, and any Submission Info items to fix. Click in the box to select all, then copy it into SpeedGrader. The closing line (under step 3, pre-filled with an end-of-semester thank you; edit or clear it) is added to the end. The reflection is never mentioned. The CSV has the same text in its last column.</td></tr>
+    <tr><th>Reflection keywords</th><td>In the row details the reflection is highlighted by topic: blue = what they learned, purple = tools, green = career and relevance, orange = struggle and growth. The chips show how many terms matched, and a red note appears when a group has none (for example, no career terms). Typos are partly handled. This is a reading aid only: it gives no points and does not detect AI-written text.</td></tr>
     <tr><th>Reflection</th><td>Shown in full in the row details, with its word count, so you can grade it without opening the file. The grader does not try to detect AI-written text.</td></tr>
     <tr><th>Name check</th><td>The typed name is compared with the file name. A copied file often keeps the original student's name.</td></tr>
   </table>
@@ -123,7 +126,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <legend>3. Grading seed</legend>
   <label for="seed">Any whole number <span class="hint">(students never see it; use the same number if you rerun)</span></label>
   <input type="number" id="seed" step="1" value="">
-  <label for="closing" style="margin-top:.6rem;display:block">Closing line for student feedback <span class="hint">(optional; added to the end of every feedback comment, for example "Come see me with questions.")</span></label>
+  <label for="closing" style="margin-top:.6rem;display:block">Closing line for student feedback <span class="hint">(added to the end of every feedback comment; edit it or clear it to remove)</span></label>
   <input type="text" id="closing" autocomplete="off" style="width:100%;box-sizing:border-box">
   <details style="margin-top:.6rem"><summary>Integrity settings (optional)</summary>
     <label for="token">Template marker <span class="hint">(the hidden token in the template; several allowed, separated by commas)</span></label>
@@ -190,7 +193,7 @@ function render() {
     if (only && !r.flagged) continue;
     const s = r.res.score, tr = el('tr', 'row ' + (r.flagged ? 'flag' : 'good'));
     tr.appendChild(el('td', '', r.fileName));
-    tr.appendChild(el('td', 'n', s.core + ' / ' + s.max + (s.extra ? ' + ' + s.extra + ' EC' : '')));
+    tr.appendChild(el('td', 'n', (s.core + r.reflPts) + ' / ' + (s.max + r.reflMax) + (s.extra ? ' + ' + s.extra + ' EC' : '')));
     tr.appendChild(el('td', '', r.missed.join('; ') || 'none'));
     const st = el('td', ['n/a', 'OK'].includes(r.status) ? '' : 'warn', r.status + (r.source ? ' (' + r.source + ')' : '')); st.title = STATUS_HELP[r.status] || ''; tr.appendChild(st);
     const cv = r.cover, cvIssues = cv.present ? cv.issues : ['tab missing'];
@@ -207,9 +210,22 @@ function render() {
       line('AI statement', cv.ai === 'none' ? 'did not use AI tools' : cv.ai === 'used' ? 'used AI tools' : ''); if (cv.ai === 'used' || cv.aiHow) line('AI use', cv.aiHow);
       line('Other sources', cv.sources); line('Unfinished or not working', cv.unfinished); line('Signed', cv.signature + (cv.date ? ' (' + cv.date + ')' : ''));
       const rf = el('div'); rf.appendChild(el('b', '', 'Reflection (' + cv.words + ' words): '));
-      const rt = el('div', 'reflection', cv.reflection || '(blank)'); info.appendChild(rf); info.appendChild(rt);
+      const rt = el('div', 'reflection');
+      if (cv.reflection) Grading.highlightSegments(cv.reflection).forEach((g) => { if (g.group) rt.appendChild(el('mark', 'k-' + g.group, g.text)); else rt.appendChild(document.createTextNode(g.text)); }); else rt.textContent = '(blank)';
+      info.appendChild(rf);
+      if (cv.reflection) {
+        const sc2 = Grading.scanReflection(cv.reflection), kl = el('div', 'kwline');
+        sc2.forEach((g) => { const sp = el('span', 'kwchip k-' + g.key, g.label + ': ' + g.count); kl.appendChild(sp); });
+        const none = sc2.filter((g) => !g.count).map((g) => g.label);
+        kl.appendChild(el('span', none.length ? 'kwnone' : 'hint', none.length ? ' No terms found in: ' + none.join(', ') + '.' : ' (highlighted words; a reading aid only, no points)'));
+        info.appendChild(kl);
+      }
+      info.appendChild(rt);
       td.appendChild(info);
     }
+    td.appendChild(el('div', 'hint', 'Reflection points: ' + (r.reflPts ? '+' + r.reflPts + ' added to the score above because a reflection is present (' + r.cover.words + ' words). Adjust by hand if the quality does not earn them.' : '0 added (no reflection of at least ' + Checker.CONFIG.manual.reflectionMinWords + ' words was found).')));
+    const fsec = r.res.sections.find((x) => x.title === 'File');
+    if (fsec && fsec.items.some((i) => !i.ok)) { const fnn = el('div', 'hint', 'Note: the file name is not First_Last.xlsx. No points are lost for this.'); fnn.style.margin = '.4rem 0'; td.appendChild(fnn); }
     const lost = s.categories.filter((c) => !c.ok);
     const ph = el('div'); ph.appendChild(el('b', '', 'Points lost: '));
     ph.appendChild(document.createTextNode(lost.length ? lost.map((c) => c.label.replace(/ \(.*\)$/, '') + ' (' + (c.extra ? 'extra credit ' : '') + '-' + c.max + ')').join('; ') + '. Total automated: ' + s.core + ' of ' + s.max + (s.extra ? ' + ' + s.extra + ' extra credit' : '') : 'none. ' + s.core + ' of ' + s.max + (s.extra ? ' + ' + s.extra + ' extra credit' : '')));
@@ -227,6 +243,7 @@ function render() {
   box.appendChild(tb);
 }
 
+$('closing').value = Grading.DEFAULT_CLOSING;
 $('onlyflag').addEventListener('change', render);
 $('dl').addEventListener('click', () => {
   const blob = new Blob(['﻿' + csvText], { type: 'text/csv' });
@@ -256,9 +273,9 @@ $('run').addEventListener('click', async () => {
     }
     const lines = [Grading.csvHeader(), ...graded.map(Grading.csvRow), ...Grading.orphanRows(codes)];
     csvText = lines.join('\n') + '\n';
-    const mean = graded.reduce((a, r) => a + r.res.score.core, 0) / graded.length;
+    const mean = graded.reduce((a, r) => a + r.res.score.core + r.reflPts, 0) / graded.length;
     const flagged = graded.filter((r) => r.flagged).length;
-    sum.textContent = graded.length + ' files graded. Mean automated score ' + mean.toFixed(1) + ' of ' + graded[0].res.score.max + ' (extra credit not included). ' + flagged + ' need review.' +
+    sum.textContent = graded.length + ' files graded. Mean automated score ' + mean.toFixed(1) + ' of ' + (graded[0].res.score.max + graded[0].reflMax) + ' (extra credit not included). ' + flagged + ' need review.' +
       (codes ? ' Quiz rows: ' + codes.length + ', without a code: ' + Grading.noCodeCount(codes) + ', codes with no file: ' + codes.filter((e) => !e.used && e.code).length + '.' : '');
     prog.textContent = '';
     $('tools').hidden = false; render();

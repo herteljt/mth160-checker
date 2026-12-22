@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.6.0';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.6.3';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -44,7 +44,7 @@
       tax: 8, apy: 7, ec: 2
     },
     // Points scored by hand (shown on the student page as optional checkboxes) and the class grading scale (lower bounds, percent)
-    manual: { reflection: 10, scratchwork: 10, total: 100 },
+    manual: { reflection: 10, scratchwork: 10, total: 100, reflectionMinWords: 50 },   // reflection earns its points when at least this many words are present
     gradeScale: [['A', 92], ['AB', 88], ['B', 82], ['BC', 78], ['C', 72], ['D', 62], ['F', 0]],
     // Values students must leave typed in the input cells (the published test values)
     testValues: {
@@ -270,7 +270,8 @@
     // File name
     const fs = sec('File');
     const fnOk = CONFIG.filePattern.test(fileName || '');
-    item(fs, fnOk, 'File name follows First_Last.xlsx', fileName);
+    // The file name is checked and reported, but it does not affect points.
+    item(fs, fnOk, fnOk ? 'File name follows First_Last.xlsx' : 'File name should be First_Last.xlsx (no points lost, but please rename your file)', fileName);
 
     const wb = XLSX.read(data, { type: 'array', cellFormula: true, sheetStubs: true });
     const cellAt = (sheet, addr) => (wb.Sheets[sheet] || {})[addr];
@@ -399,7 +400,7 @@
     const passTab = (n) => !!present[n] && (results[n] || []).length > 0 && (results[n] || []).every((r) => r.fails.length === 0);
     const P = CONFIG.points;
     const cats = [
-      { key: 'layout', group: 'B', label: 'Template and layout (file name, current template, all tabs)', ok: fnOk && verOk && tabsOk, max: P.base.layout },
+      { key: 'layout', group: 'B', label: 'Template and layout (current template, all tabs)', ok: verOk && tabsOk, max: P.base.layout },
       { key: 'ops', group: 'B', label: 'Only allowed operations used', ok: opsOk, max: P.base.ops },
       { key: 'instr', group: 'B', label: 'Instructions on every tab', ok: instrOk, max: P.base.instructions },
       ...[SI, CI, CC, FV, PV].map((n) => ({ key: n, group: 'C', label: n + ' calculator', ok: passTab(n), max: P.calc[n] })),

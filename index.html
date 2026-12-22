@@ -95,13 +95,14 @@ function gradeBox(res) {
   const M = Checker.CONFIG.manual, S = Checker.CONFIG.gradeScale;
   const box = el('div', 'gradebox');
   box.appendChild(el('h2', '', 'Estimated grade'));
+  if (res.cover && res.cover.present && res.cover.words >= M.reflectionMinWords) manualChecked.reflection = true;   // a reflection is present on the Submission Info tab
   const out = el('div', 'gradeout'), sub = el('div', 'note');
   const mk = (key, text) => {
     const lab = el('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = manualChecked[key];
     cb.addEventListener('change', () => { manualChecked[key] = cb.checked; update(); });
     lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + text)); return lab;
   };
-  box.appendChild(mk('reflection', 'My reflection (200 to 250 words) is complete on the Submission Info tab. Adds ' + M.reflection + ' points.'));
+  box.appendChild(mk('reflection', 'My reflection (200 to 250 words) is on the Submission Info tab (checked for you when one is found). Adds ' + M.reflection + ' points.'));
   const rw = res.cover && res.cover.words, rr = Checker.CONFIG.cover.reflectionWords;
   if (res.cover && res.cover.present && !(rw >= rr[0] && rw <= rr[1])) box.appendChild(el('div', 'refwarn', rw ? 'Your reflection on the Submission Info tab has ' + rw + ' words; it needs ' + rr[0] + ' to ' + rr[1] + '.' : 'No reflection was found on the Submission Info tab.'));
   box.appendChild(mk('scratchwork', 'My scratchwork PDF is complete. Adds ' + M.scratchwork + ' points.'));
