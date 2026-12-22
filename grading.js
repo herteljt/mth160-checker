@@ -169,6 +169,7 @@
         const nums = tests.map((b2) => (/^Case (\d+)/.exec(b2.i.text) || [])[1]).filter(Boolean);
         const nm = c.label.replace(/ \(.*\)$/, '');
         const lost = c.max - c.earned, pts = ' (-' + lost + (lost === 1 ? ' point)' : ' points)');
+        if (c.winnerOnly) { bullets.push('* ' + nm + ' does not determine highest bank.' + pts); continue; }
         if (c.group === 'C' && nums.length && nums.length === tests.length) {
           const list = nums.length === 1 ? nums[0] : nums.slice(0, -1).join(', ') + ' and ' + nums[nums.length - 1];
           bullets.push('* ' + nm + '. Case' + (nums.length === 1 ? ' ' + list + ' is' : 's ' + list + ' are') + ' not working correctly.' + pts);

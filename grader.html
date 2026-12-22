@@ -124,11 +124,11 @@ The grading seed and integrity settings are typed in here and are never stored.<
 </fieldset>
 <fieldset>
   <legend>3. Grading seed</legend>
-  <label for="seed">Any whole number <span class="hint">(students never see it; use the same number if you rerun)</span></label>
+  <label for="seed">Any whole number <span class="hint">(students never see it; use the same number if you rerun; this browser remembers it)</span></label>
   <input type="number" id="seed" step="1" value="">
   <label for="closing" style="margin-top:.6rem;display:block">Closing line for student feedback <span class="hint">(optional: leave blank and the grader varies the thank-you line from student to student; type one to use it for everyone)</span></label>
   <input type="text" id="closing" autocomplete="off" style="width:100%;box-sizing:border-box">
-  <details style="margin-top:.6rem"><summary>Integrity settings (optional)</summary>
+  <details style="margin-top:.6rem"><summary>Integrity settings (optional; this browser remembers what you type here, so you only enter it once)</summary>
     <label for="token">Template marker <span class="hint">(the hidden token in the template; several allowed, separated by commas)</span></label>
     <input type="text" id="token" autocomplete="off">
     <label for="trap">Trap word <span class="hint">(the word planted in the hidden AI-trap sentence; several allowed, separated by commas)</span></label>
@@ -252,6 +252,12 @@ function render() {
   box.appendChild(tb);
 }
 
+// Remember the grading seed, template marker, trap word and closing line in this browser only (never in the file, which is public).
+['seed', 'token', 'trap', 'closing'].forEach((id) => {
+  const key = 'mth160grader.' + id;
+  try { const v = localStorage.getItem(key); if (v !== null && $(id).value === '') $(id).value = v; } catch (e) { /* storage unavailable */ }
+  $(id).addEventListener('input', () => { try { localStorage.setItem(key, $(id).value); } catch (e) { /* ignore */ } });
+});
 $('onlyflag').addEventListener('change', render);
 $('dl').addEventListener('click', () => {
   const blob = new Blob(['﻿' + csvText], { type: 'text/csv' });

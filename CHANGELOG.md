@@ -4,6 +4,12 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.7.7 (Fall 2026)
+- APY partial credit: when every APY answer cell except F1 (the highest-bank cell) is correct in all scenarios, only 2 of the 7 points are lost (CONFIG.points.apyWinner). Feedback: "* APY Comparison Calculator does not determine highest bank. (-2 points)".
+
+## 1.7.6 (Fall 2026)
+- The grader remembers the grading seed, template marker, trap word and closing line in the browser you use (localStorage), so they only need to be entered once. They are not stored in the published files.
+
 ## 1.7.5 (Fall 2026)
 - The personal note box is empty by default. A new "Insert draft note" button fills in the keyword-based draft with [TEXT] when you want it.
 

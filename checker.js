@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.7.5';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.7.7';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -45,7 +45,7 @@
     points: {
       base: { layout: 5, ops: 15, instructions: 5 },   // sums to 25
       calc: { 'Simple Interest': 8, 'Compound Interest': 8, 'Continuous Compounded Interest': 8, 'Future Value': 8, 'Present Value': 8 },
-      tax: 8, apy: 7, ec: 2
+      tax: 8, apy: 7, apyWinner: 2, ec: 2
     },
     // Points scored by hand (shown on the student page as optional checkboxes) and the class grading scale (lower bounds, percent)
     // Instructions are scored only on these tabs; the APY and Income Tax tabs are still checked and reported, but unfinished instructions there lose no points.
@@ -424,6 +424,13 @@
         if (rs.length && bad < rs.length) { c.tests = rs.length; c.testsFailed = bad; c.earned = c.max - Math.min(c.max, Math.max(1, Math.floor(c.max * bad / rs.length))); }
       }
     });
+    // APY: if every answer cell except F1 (the highest-bank cell) is correct in all scenarios, only the F1 part is lost.
+    const apyC = cats.find((c) => c.key === APY);
+    if (apyC && !apyC.ok && present[APY]) {
+      const rs = results[APY] || [];
+      const onlyF1 = rs.length > 0 && rs.every((r) => r.fails.every((f) => /^F1 /.test(f)));
+      if (onlyF1) { apyC.winnerOnly = true; apyC.earned = apyC.max - Math.min(apyC.max, CONFIG.points.apyWinner); }
+    }
     // Tax and APY are the upper-tier (A / AB) work. A tab with no formulas in its answer cells counts as not attempted,
     // which the feedback leaves out instead of listing as lost points.
     cats.forEach((c) => {
