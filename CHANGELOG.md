@@ -4,6 +4,12 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.6.8 (Fall 2026)
+- LOG and LOG10 are accepted on the Compound Interest, Future Value, and Present Value tabs only (the answer there is a ratio of logs, so the base cancels). Continuous Compounded Interest must use LN. Other functions are still flagged.
+
+## 1.6.7 (Fall 2026)
+- (Superseded by 1.6.8) LOG and LOG10 allowed on every tab.
+
 ## 1.6.6 (Fall 2026)
 - Instructions (5 points) are scored only on the five calculator tabs (Simple Interest through Present Value). The APY and Income Tax tabs are still checked and listed as "(not scored)", so unfinished instructions there lose nothing. Configurable in CONFIG.instructionTabs.
 

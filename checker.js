@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.6.6';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.6.8';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -17,6 +17,10 @@
     allowedFunctions: ['IF', 'AND', 'OR', 'LN', 'EXP'],               // everything else is flagged
     // Extra functions allowed only in specific places (template already uses SUM here)
     extraAllowed: {
+      // LOG/LOG10 are fine where the answer is a ratio of logs (the base cancels). Continuous compounding must use LN.
+      'Compound Interest': { '*': ['LOG', 'LOG10'] },
+      'Future Value': { '*': ['LOG', 'LOG10'] },
+      'Present Value': { '*': ['LOG', 'LOG10'] },
       'Income Tax Estimator': { B13: ['SUM'], B28: ['SUM'] },
       'Extra Credit - Card Interest': { E35: ['SUM'], F35: ['SUM'] }
     },
