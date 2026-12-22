@@ -156,14 +156,15 @@
         bullets.push('* Instructions on the Simple Interest through Present Value tabs' + (tabs.length ? ' (missing or too short on: ' + tabs.join(', ') + ')' : '') + '. (-' + c.max + ' points)'); continue;
       } else if (c.key === 'layout') why = bad.length ? 'did not pass: ' + short(bad.map((b2) => b2.i.text + (b2.i.detail ? ' [' + short(b2.i.detail, 50) + ']' : '')).join('; '), 170) : 'the template version or the tabs did not match';
       else {
-        const logic = bad.filter((b2) => b2.s.title === 'IF-statement logic'), tests = bad.filter((b2) => b2.s.title !== 'IF-statement logic'), parts = [];
-        if (tests.length) {
-          const total = res.sections.filter((s2) => keyOf(s2, { text: '' }) === c.key && s2.title.startsWith('Tests:')).reduce((a2, s2) => a2 + s2.items.length, 0);
-          const firstDetail = String(tests[0].i.detail || tests[0].i.text).split('[')[0].trim();
-          parts.push(tests.length + (total ? ' of ' + total : '') + ' test cases did not match' + (firstDetail ? ' (e.g., ' + short(firstDetail, 80) + ')' : ''));
-        }
-        if (logic.length) parts.push('the logic area is short of the required IF formulas (' + short(logic[0].i.text, 70) + ')');
-        why = parts.join('; ') || 'a check did not pass';
+        const tests = bad.filter((b2) => b2.s.title !== 'IF-statement logic');
+        const nums = tests.map((b2) => (/^Case (\d+)/.exec(b2.i.text) || [])[1]).filter(Boolean);
+        const nm = c.label.replace(/ \(.*\)$/, '');
+        const lost = c.max - c.earned, pts = ' (-' + lost + (lost === 1 ? ' point)' : ' points)');
+        if (c.group === 'C' && nums.length && nums.length === tests.length) {
+          const list = nums.length === 1 ? nums[0] : nums.slice(0, -1).join(', ') + ' and ' + nums[nums.length - 1];
+          bullets.push('* ' + nm + '. Case' + (nums.length === 1 ? ' ' + list + ' is' : 's ' + list + ' are') + ' not working correctly.' + pts);
+        } else bullets.push('* ' + nm.replace(/ calculator$/, '') + ' does not work correctly.' + pts);
+        continue;
       }
       bullets.push('* ' + c.label.replace(/ \(.*\)$/, '') + ': ' + why + '. (-' + (c.max - c.earned) + (c.max - c.earned === 1 ? ' point)' : ' points)'));
     }
@@ -176,6 +177,7 @@
         : n === 3 ? 'Your spreadsheet is off to a solid start. Here are ' + words[n] + ' things to look at:' : 'There is more to do on the spreadsheet. Here is what to look at:';
       out.push(lead.replace(/^/, hi ? hi + ', ' : '').replace(/^(\S+), (Your|There)/, (m, nme, w) => nme + ', ' + w.toLowerCase()), '', ...bullets);
     }
+    if (skipped.length) out.push(...(n ? [] : ['']), ...skipped.map((c) => '* ' + c.label.replace(/ \(.*\)$/, '').replace(/^Federal Income Tax Estimator$/, 'Federal Income Tax Estimator').replace(/^APY Comparison Calculator$/, 'APY Calculator') + ' (not done)'));
     if (opts.note && String(opts.note).trim()) out.push('', String(opts.note).trim());
     const close = closingLine || pick(CLOSINGS, r, 3);
     out.push('', close);

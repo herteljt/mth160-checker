@@ -4,6 +4,12 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.7.3 (Fall 2026)
+- Shorter feedback bullets: "* Compound Interest calculator. Case 3 is not working correctly. (-2 points)" for calculator tabs (several cases listed as "Cases 1 and 3 are..."), and "* Federal Income Tax Estimator does not work correctly. (-8 points)" for the tax and APY tabs. The detailed failures remain in the row details.
+
+## 1.7.2 (Fall 2026)
+- Income Tax and APY tabs that were not done now appear in the feedback as "* Federal Income Tax Estimator (not done)" with no points shown, after the main list. A tab counts as not done when at least 60% of its answer cells have no formula (before, any one formula in the tab made it count as attempted).
+
 ## 1.7.1 (Fall 2026)
 - The personal note box now starts with a draft in your voice containing [TEXT] for you to complete, with a career line chosen from reflection keywords (accountant, marketing, finance, or general). Mentions of an Excel certification add a sentence about it. A red reminder shows while [TEXT] remains. Keywords account* and certif* added to the highlighter.
 

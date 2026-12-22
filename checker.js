@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.7.1';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.7.3';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -394,7 +394,7 @@
           fails.push(o.cell + ' expected ' + fmt(o.expected) + ', got ' + fmt(got));
         }
       }
-      (results[cs.sheet] = results[cs.sheet] || []).push({ label: cs.label, inputs: cs.inputs, fails });
+      (results[cs.sheet] = results[cs.sheet] || []).push({ label: cs.label, inputs: cs.inputs, fails, nOut: cs.outputs.length, nNoFormula: fails.filter((f) => /is not a formula$/.test(f)).length });
     }
     for (const name of REQUIRED.concat(OPTIONAL)) {
       if (!present[name]) continue;
@@ -428,8 +428,8 @@
     // which the feedback leaves out instead of listing as lost points.
     cats.forEach((c) => {
       if ((c.key === TAX || c.key === APY) && !c.ok) {
-        const rs = results[c.key] || [];
-        c.attempted = !!present[c.key] && rs.some((r) => r.fails.some((f) => !/is not a formula$/.test(f)) || r.fails.length === 0);
+        const rs = results[c.key] || [], outs = rs.reduce((a, r) => a + r.nOut, 0), none = rs.reduce((a, r) => a + r.nNoFormula, 0);
+        c.attempted = !!present[c.key] && outs > 0 && none < 0.6 * outs;   // most answer cells have no formula = not done
       }
     });
     const sumOf = (list) => list.reduce((a, c) => a + c.earned, 0);
