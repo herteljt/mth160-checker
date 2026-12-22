@@ -4,6 +4,12 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.7.5 (Fall 2026)
+- The personal note box is empty by default. A new "Insert draft note" button fills in the keyword-based draft with [TEXT] when you want it.
+
+## 1.7.4 (Fall 2026)
+- The grader lists students, and writes the CSV, alphabetically by last name (from the First_Last file name, otherwise the typed name).
+
 ## 1.7.3 (Fall 2026)
 - Shorter feedback bullets: "* Compound Interest calculator. Case 3 is not working correctly. (-2 points)" for calculator tabs (several cases listed as "Cases 1 and 3 are..."), and "* Federal Income Tax Estimator does not work correctly. (-8 points)" for the tax and APY tabs. The detailed failures remain in the row details.
 

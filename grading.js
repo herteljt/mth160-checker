@@ -125,6 +125,15 @@
     const n = ((stem.includes('_') ? stem.split('_')[0] : '') || cn || stem.split(/[_\s]+/)[0] || '').replace(/[^A-Za-z'\-]/g, '');
     return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
   }
+  // Sort key: last name (from the First_Last file name, else the typed name), then first name.
+  function sortKey(r) {
+    const stem = String(r.orig.name || r.fileName || '').replace(/\.xlsx$/i, '');
+    const parts = stem.split('_').filter(Boolean);
+    let last = parts.length > 1 ? parts.slice(1).join(' ') : '', first = parts[0] || '';
+    if (!last && r.cover && r.cover.present && r.cover.name) { const w = String(r.cover.name).trim().split(/\s+/); last = w.length > 1 ? w[w.length - 1] : ''; first = w[0] || first; }
+    return (last || first).toLowerCase().replace(/[^a-z' -]/g, '') + '|' + first.toLowerCase();
+  }
+  const bySurname = (a, b) => { const x = sortKey(a), y = sortKey(b); return x < y ? -1 : x > y ? 1 : 0; };
   // Which scored category a failed check belongs to.
   function keyOf(section, item) {
     const t = section.title;
@@ -235,5 +244,5 @@
     .map((e) => [q('(no file found)'), e.id || '', '', '', ...COLS.map(() => ''), '', 'CODE_NO_FILE', 'quiz', e.code.points, '', '', '', '', '', '', '', '', '', q(e.code.student), '', ''].join(','));
   const noCodeCount = (codes) => (codes || []).filter((e) => !e.code && (e.id || e.name)).length;
 
-  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, feedback, setClosing, scanReflection, highlightSegments, suggestNote, TERM_GROUPS, csvHeader, csvRow, orphanRows, noCodeCount };
+  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, bySurname, feedback, setClosing, scanReflection, highlightSegments, suggestNote, TERM_GROUPS, csvHeader, csvRow, orphanRows, noCodeCount };
 });

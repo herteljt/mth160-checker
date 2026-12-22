@@ -47,7 +47,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <h3>Workflow</h3>
   <ol>
     <li>Choose the Canvas submissions .zip (or the .xlsx files), enter your private grading seed, and open Integrity settings to type the template marker and trap word.</li>
-    <li>Click Run grading. Tick "Show only files that need review" to see just the flagged rows (red bar on the left). Green bar means nothing to look at.</li>
+    <li>Click Run grading (results are listed alphabetically by last name). Tick "Show only files that need review" to see just the flagged rows (red bar on the left). Green bar means nothing to look at.</li>
     <li>Click any row to open its details: the student's Submission Info answers and reflection, the code they pasted, and every failed check with the values that were tested.</li>
     <li>Click Download CSV to keep the full results (it includes minutes, who they worked with, AI statement, and reflection word count). Enter the automated score in Canvas and add the hand-graded parts (instructions quality, reflection, scratchwork).</li>
   </ol>
@@ -95,7 +95,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <table class="kt">
     <tr><th>Worked with, minutes</th><td>Self-reported. Unusually low times, or several students with the same unusual answers, are worth a look. They are not evidence on their own.</td></tr>
     <tr><th>AI statement</th><td>The student chose "did not use AI tools" or "used AI tools" and described how. Compare it with what you see in the work.</td></tr>
-    <tr><th>Feedback</th><td>Each row's details include a text box with feedback for the student in your style: an opening that varies (Great work, Good work, Nice job...), \"Everything looks good\" when all automated checks passed, or a short bulleted list of what to fix with the points in parentheses, then your optional personal note, then a thank-you line. Tick \"Scratchwork not submitted\" to add that line, and edit the personal note before copying. The note box starts with a draft built from reflection keywords (certified in Excel, accountant, marketing, finance): an opening line with [TEXT] for you to complete, plus a career line. A red reminder shows while [TEXT] is still in the note. Click in the box to select all, then paste into SpeedGrader. A missing reflection adds a \"-10 points\" line. The reflection itself is never discussed. The CSV has the same text (without a note) in its last column.</td></tr>
+    <tr><th>Feedback</th><td>Each row's details include a text box with feedback for the student in your style: an opening that varies (Great work, Good work, Nice job...), \"Everything looks good\" when all automated checks passed, or a short bulleted list of what to fix with the points in parentheses, then your optional personal note, then a thank-you line. Tick \"Scratchwork not submitted\" to add that line, and edit the personal note before copying. The note box starts empty. The \"Insert draft note\" button fills in a draft built from reflection keywords (certified in Excel, accountant, marketing, finance): an opening line with [TEXT] for you to complete, plus a career line. A red reminder shows while [TEXT] is still in the note. Click in the box to select all, then paste into SpeedGrader. A missing reflection adds a \"-10 points\" line. The reflection itself is never discussed. The CSV has the same text (without a note) in its last column.</td></tr>
     <tr><th>Reflection keywords</th><td>In the row details the reflection is highlighted by topic: blue = what they learned, purple = tools, green = career and relevance, orange = struggle and growth. The chips show how many terms matched, and a red note appears when a group has none (for example, no career terms). Typos are partly handled. This is a reading aid only: it gives no points and does not detect AI-written text.</td></tr>
     <tr><th>Reflection</th><td>Shown in full in the row details, with its word count, so you can grade it without opening the file. The grader does not try to detect AI-written text.</td></tr>
     <tr><th>Name check</th><td>The typed name is compared with the file name. A copied file often keeps the original student's name.</td></tr>
@@ -236,8 +236,9 @@ function render() {
     const fbh = el('div'); fbh.style.marginTop = '.6rem'; fbh.appendChild(el('b', '', 'Feedback for the student (click in the box to select all, then copy; automated parts only):')); td.appendChild(fbh);
     const ctl = el('div'); ctl.style.margin = '.3rem 0'; ctl.addEventListener('click', (e) => e.stopPropagation());
     const scl = el('label'); const scb = document.createElement('input'); scb.type = 'checkbox'; scl.appendChild(scb); scl.appendChild(document.createTextNode(' Scratchwork not submitted (adds "Uploaded scratchwork. (-10 points)")')); ctl.appendChild(scl);
-    const nl = el('div'); nl.appendChild(document.createTextNode('Personal note (a draft is filled in from the reflection keywords; edit it, replace [TEXT], or clear it): '));
-    const ni = document.createElement('input'); ni.type = 'text'; ni.style.width = '100%'; ni.style.boxSizing = 'border-box'; ni.placeholder = 'Optional'; ni.value = Grading.suggestNote(r.cover && r.cover.reflection); nl.appendChild(ni);
+    const nl = el('div'); nl.appendChild(document.createTextNode('Personal note (optional, added before the thank-you; the button inserts a draft with [TEXT] to complete): '));
+    const ni = document.createElement('input'); ni.type = 'text'; ni.style.width = '100%'; ni.style.boxSizing = 'border-box'; ni.placeholder = 'Optional'; nl.appendChild(ni);
+    const dbtn = el('button', '', 'Insert draft note'); dbtn.type = 'button'; dbtn.style.marginTop = '.3rem'; dbtn.addEventListener('click', () => { ni.value = Grading.suggestNote(r.cover && r.cover.reflection); refreshFb(); }); nl.appendChild(dbtn);
     const warn = el('div', 'hint', ''); warn.style.color = '#b00020'; nl.appendChild(warn); ctl.appendChild(nl);
     td.appendChild(ctl);
     const ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 10; ta.style.width = '100%'; ta.style.boxSizing = 'border-box'; ta.style.fontFamily = 'system-ui,sans-serif';
@@ -278,6 +279,7 @@ $('run').addEventListener('click', async () => {
       try { graded.push(Grading.gradeOne({ XLSX, HyperFormula, Checker, fileName: files[i].name, data: files[i].data, seed, codes, token, trap })); }
       catch (e) { sum.textContent = 'Could not read ' + files[i].name + ': ' + e.message; throw e; }
     }
+    graded.sort(Grading.bySurname);   // alphabetical by last name
     const lines = [Grading.csvHeader(), ...graded.map(Grading.csvRow), ...Grading.orphanRows(codes)];
     csvText = lines.join('\n') + '\n';
     const mean = graded.reduce((a, r) => a + r.res.score.core + r.reflPts, 0) / graded.length;
