@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.6.5';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.6.6';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -44,6 +44,8 @@
       tax: 8, apy: 7, ec: 2
     },
     // Points scored by hand (shown on the student page as optional checkboxes) and the class grading scale (lower bounds, percent)
+    // Instructions are scored only on these tabs; the APY and Income Tax tabs are still checked and reported, but unfinished instructions there lose no points.
+    instructionTabs: ['Simple Interest', 'Compound Interest', 'Continuous Compounded Interest', 'Future Value', 'Present Value'],
     manual: { reflection: 10, scratchwork: 10, total: 100, reflectionMinWords: 50 },   // reflection earns its points when at least this many words are present
     gradeScale: [['A', 92], ['AB', 88], ['B', 82], ['BC', 78], ['C', 72], ['D', 62], ['F', 0]],
     // Values students must leave typed in the input cells (the published test values)
@@ -292,13 +294,14 @@
     let tabsOk = true, instrOk = true;
     for (const name of REQUIRED.concat(OPTIONAL)) {
       present[name] = wb.SheetNames.includes(name);
-      if (!present[name]) { if (REQUIRED.includes(name)) { tabsOk = false; instrOk = false; item(st, false, 'Tab "' + name + '" exists', 'Not found. Tab names must match the template exactly.'); } continue; }
+      if (!present[name]) { if (REQUIRED.includes(name)) { tabsOk = false; if (CONFIG.instructionTabs.includes(name)) instrOk = false; item(st, false, 'Tab "' + name + '" exists', 'Not found. Tab names must match the template exactly.'); } continue; }
       // Template hint lines (cells starting with "Hint") do not count as the student's instructions.
       let text = ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'D2'].map((a) => { const c = cellAt(name, a); const v = c && typeof c.v === 'string' ? c.v : ''; return /^\s*hint\b/i.test(v) ? '' : v; }).join(' ').replace(/Instructions:?/i, '').trim();
       const blanks = /_{3,}/.test(text);   // unfilled fill-in-the-blank sample text
       const hasI = text.length >= CONFIG.minInstructionChars && !blanks;
-      if (REQUIRED.includes(name) && !hasI) instrOk = false;
-      item(st, hasI, '"' + name + '" has written instructions (A1:D2)', blanks ? 'Fill in or replace the blanks (____) in your instructions.' : text.length + ' characters found');
+      const scored = CONFIG.instructionTabs.includes(name);
+      if (scored && !hasI) instrOk = false;
+      item(st, hasI, '"' + name + '" has written instructions (A1:D2)' + (scored ? '' : ' (not scored)'), blanks ? 'Fill in or replace the blanks (____) in your instructions.' : text.length + ' characters found');
     }
 
     // Function rules
@@ -402,7 +405,7 @@
     const cats = [
       { key: 'layout', group: 'B', label: 'Template and layout (current template, all tabs)', ok: verOk && tabsOk, max: P.base.layout },
       { key: 'ops', group: 'B', label: 'Only allowed operations used', ok: opsOk, max: P.base.ops },
-      { key: 'instr', group: 'B', label: 'Instructions on every tab', ok: instrOk, max: P.base.instructions },
+      { key: 'instr', group: 'B', label: 'Instructions on the Simple Interest through Present Value tabs', ok: instrOk, max: P.base.instructions },
       ...[SI, CI, CC, FV, PV].map((n) => ({ key: n, group: 'C', label: n + ' calculator', ok: passTab(n), max: P.calc[n] })),
       { key: TAX, group: 'T', label: 'Federal Income Tax Estimator', ok: passTab(TAX) && taxLogicOk, max: P.tax },
       { key: APY, group: 'A', label: 'APY Comparison Calculator', ok: passTab(APY) && apyLogicOk, max: P.apy },

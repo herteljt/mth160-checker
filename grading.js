@@ -152,7 +152,7 @@
         why = 'a function other than IF, AND, OR, LN, EXP was used' + (fn.length ? ' (found ' + fn.join(', ') + (tabs.length ? ' on ' + tabs.join(', ') : '') + ')' : '');
       } else if (c.key === 'instr') {
         const tabs = bad.map((b2) => (/"([^"]+)"/.exec(b2.i.text) || [])[1]).filter(Boolean);
-        bullets.push('* Instructions on every tab' + (tabs.length ? ' (missing or too short on: ' + tabs.join(', ') + ')' : '') + '. (-' + c.max + ' points)'); continue;
+        bullets.push('* Instructions on the Simple Interest through Present Value tabs' + (tabs.length ? ' (missing or too short on: ' + tabs.join(', ') + ')' : '') + '. (-' + c.max + ' points)'); continue;
       } else if (c.key === 'layout') why = bad.length ? 'did not pass: ' + short(bad.map((b2) => b2.i.text + (b2.i.detail ? ' [' + short(b2.i.detail, 50) + ']' : '')).join('; '), 170) : 'the template version or the tabs did not match';
       else {
         const logic = bad.filter((b2) => b2.s.title === 'IF-statement logic'), tests = bad.filter((b2) => b2.s.title !== 'IF-statement logic'), parts = [];

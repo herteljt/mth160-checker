@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.6.6 (Fall 2026)
+- Instructions (5 points) are scored only on the five calculator tabs (Simple Interest through Present Value). The APY and Income Tax tabs are still checked and listed as "(not scored)", so unfinished instructions there lose nothing. Configurable in CONFIG.instructionTabs.
+
 ## 1.6.5 (Fall 2026)
 - Feedback rewritten in the instructor's style: varied openers (Great/Good/Excellent work, Nice job, Well done), "Everything looks good" when all automated checks passed, bulleted fixes with points in parentheses, optional per-student personal note, a "Scratchwork not submitted" tick that adds that line, and a thank-you line that varies by student. The score line and Submission Info notes were removed from the student text.
 
