@@ -4,6 +4,27 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.6.5 (Fall 2026)
+- Feedback rewritten in the instructor's style: varied openers (Great/Good/Excellent work, Nice job, Well done), "Everything looks good" when all automated checks passed, bulleted fixes with points in parentheses, optional per-student personal note, a "Scratchwork not submitted" tick that adds that line, and a thank-you line that varies by student. The score line and Submission Info notes were removed from the student text.
+
+## 1.6.4 (Fall 2026)
+- Points rebalanced: Instructions on every tab is 5 (was 10) and Only allowed operations is 15 (was 10). Base is still 25.
+
+## 1.6.3 (Fall 2026)
+- Feedback closing line is pre-filled with an end-of-semester thank you ("Thank you for all of your work this semester. Have a great break!"). Edit or clear it on the grader page; the command-line grader uses the same default.
+
+## 1.6.2 (Fall 2026)
+- Grader: 10 reflection points are added to a student's score when a reflection of at least 50 words is present (CONFIG.manual.reflectionMinWords). Scores now show out of 90 (CSV: `auto_score`, `max`, and a `reflection_pts` column). Quality is still yours to score; adjust by hand.
+- Student page: the reflection checkbox is ticked automatically when a reflection is found on the Submission Info tab.
+
+## 1.6.1 (Fall 2026)
+- The file name no longer affects points: Template and layout (5) now depends only on the current template and all tabs. A wrong file name is still reported (checker page and grader row details).
+- Grader: the reflection is highlighted by topic groups (learned, tools, career and relevance, struggle and growth) with a count per group and a note when a group has no hits. Reading aid only.
+- Student feedback: the opening line now varies by how the student did (all passed, one category lost, two or three, four or more).
+
+## 1.6.0 (Fall 2026)
+- Grader: each student's row details include a copyable feedback text box (greeting by first name, automated score, categories that lost points with a short reason, Submission Info items to fix, optional closing line). The CSV gains a final `feedback` column.
+
 ## 1.5.9 (Fall 2026)
 - Student page: a red warning box at the top when the Submission Info tab is empty or incomplete (lists each missing item and says the reflection is scored from that tab), a softer "Last step: paste your submission code" box when only the code is missing, and a warning beside the reflection checkbox when the word count is outside 200 to 250.
 

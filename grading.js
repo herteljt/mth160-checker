@@ -110,9 +110,13 @@
 
 
   // ---- Student feedback (plain text the instructor can copy into SpeedGrader). Covers the automated parts only; the reflection is never mentioned. ----
-  const DEFAULT_CLOSING = 'Thank you for all of your work this semester. Have a great break!';
-  let closingLine = DEFAULT_CLOSING;
+  // Thank-you lines (the instructor's own wording). With no custom closing line typed, one is chosen per student (stable for a given file name).
+  const CLOSINGS = ['Thank you for all of your work this semester. Have a great break!', 'Thank you for all of your work this semester. Wishing you a great break!', 'Thank you for your work this semester. Wishing you a good break.', 'Thank you for all of your work this semester!'];
+  const OPENERS = ['Great work on the spreadsheet', 'Good work on the spreadsheet', 'Nice job on the spreadsheet', 'Excellent work on the spreadsheet', 'Well done on the spreadsheet'];
+  let closingLine = '';
   const setClosing = (t) => { closingLine = String(t || '').trim(); };
+  const hashOf = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const pick = (arr, r, salt) => arr[(hashOf((r.orig && r.orig.name) || r.fileName || '') + salt) % arr.length];
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
   function firstName(r) {
     // The file name (First_Last) is who Canvas says submitted; the typed name is the fallback.
@@ -133,51 +137,50 @@
     return m ? m[1] : null;
   }
   const short = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '...' : t; };
-  function feedback(r) {
-    const res = r.res, sc = res.score, hi = firstName(r);
-    const out = [];
-    const nLost = sc.categories.filter((c) => !c.ok && !c.extra).length, who = hi ? ', ' + hi : '';
-    out.push(nLost === 0 ? 'Great work on the spreadsheet' + who + '. Everything looks good, and all of the automated checks passed.'
-      : nLost === 1 ? 'Nice work' + who + '. Your spreadsheet is close. One thing to fix:'
-      : nLost <= 3 ? 'Thanks' + who + '. Your spreadsheet has a solid start. Here is what to look at:'
-      : 'Thanks' + who + '. There is more to do on the spreadsheet. Start with the items below:');
-    out.push('Automated checks: ' + sc.core + ' of ' + sc.max + ' points' + (sc.extra ? ' (+' + sc.extra + ' extra credit)' : '') + '.');
-    const lost = sc.categories.filter((c) => !c.ok);
-    const coreLost = lost.filter((c) => !c.extra);
-    if (coreLost.length) {
-      out.push('Points lost:');
-      for (const c of coreLost) {
-        const bad = [];
-        for (const s of res.sections) for (const i of s.items) if (!i.ok && keyOf(s, i) === c.key) bad.push({ s, i });
-        let why = '';
-        if (c.key === 'ops') {
-          const det = bad.map((b2) => String(b2.i.detail || '')).join('; ');
-          const fn = [...new Set((det.match(/uses ([A-Za-z.]+)/g) || []).map((x) => x.slice(5).toUpperCase()))], tabs = [...new Set((det.match(/(?:^|; )([^;!]+)!/g) || []).map((x) => x.replace(/^; /, '').slice(0, -1)))];
-          why = 'a function other than IF, AND, OR, LN, EXP was used' + (fn.length ? ' (found ' + fn.join(', ') + (tabs.length ? ' on ' + tabs.join(', ') : '') + ')' : '') + '.';
+  // opts: { note: personal sentence(s) to insert, scratchMissing: true to add the scratchwork line }
+  function feedback(r, opts) {
+    opts = opts || {};
+    const res = r.res, sc = res.score, hi = firstName(r), who = hi ? ', ' + hi : '';
+    const bullets = [];
+    for (const c of sc.categories.filter((x) => !x.ok && !x.extra)) {
+      const bad = [];
+      for (const s of res.sections) for (const i of s.items) if (!i.ok && keyOf(s, i) === c.key) bad.push({ s, i });
+      let why = '';
+      if (c.key === 'ops') {
+        const det = bad.map((b2) => String(b2.i.detail || '')).join('; ');
+        const fn = [...new Set((det.match(/uses ([A-Za-z.]+)/g) || []).map((x) => x.slice(5).toUpperCase()))], tabs = [...new Set((det.match(/(?:^|; )([^;!]+)!/g) || []).map((x) => x.replace(/^; /, '').slice(0, -1)))];
+        why = 'a function other than IF, AND, OR, LN, EXP was used' + (fn.length ? ' (found ' + fn.join(', ') + (tabs.length ? ' on ' + tabs.join(', ') : '') + ')' : '');
+      } else if (c.key === 'instr') {
+        const tabs = bad.map((b2) => (/"([^"]+)"/.exec(b2.i.text) || [])[1]).filter(Boolean);
+        bullets.push('* Instructions on every tab' + (tabs.length ? ' (missing or too short on: ' + tabs.join(', ') + ')' : '') + '. (-' + c.max + ' points)'); continue;
+      } else if (c.key === 'layout') why = bad.length ? 'did not pass: ' + short(bad.map((b2) => b2.i.text + (b2.i.detail ? ' [' + short(b2.i.detail, 50) + ']' : '')).join('; '), 170) : 'the template version or the tabs did not match';
+      else {
+        const logic = bad.filter((b2) => b2.s.title === 'IF-statement logic'), tests = bad.filter((b2) => b2.s.title !== 'IF-statement logic'), parts = [];
+        if (tests.length) {
+          const total = res.sections.filter((s2) => keyOf(s2, { text: '' }) === c.key && s2.title.startsWith('Tests:')).reduce((a2, s2) => a2 + s2.items.length, 0);
+          const firstDetail = String(tests[0].i.detail || tests[0].i.text).split('[')[0].trim();
+          parts.push(tests.length + (total ? ' of ' + total : '') + ' test cases did not match' + (firstDetail ? ' (e.g., ' + short(firstDetail, 80) + ')' : ''));
         }
-        else if (c.key === 'instr') { const tabs = bad.map((b) => (/"([^"]+)"/.exec(b.i.text) || [])[1]).filter(Boolean); why = 'written instructions are missing or too short in ' + (tabs.length ? tabs.join(', ') : 'at least one tab') + '.'; }
-        else if (c.key === 'layout') why = bad.length ? 'did not pass: ' + short(bad.map((b) => b.i.text + (b.i.detail ? ' [' + short(b.i.detail, 50) + ']' : '')).join('; '), 170) + '.' : 'the file name, template version, or tabs did not match.';
-        else {
-          const logic = bad.filter((b) => b.s.title === 'IF-statement logic'), tests = bad.filter((b) => b.s.title !== 'IF-statement logic');
-          const parts = [];
-          if (tests.length) {
-            const total = res.sections.filter((s) => keyOf(s, { text: '' }) === c.key && s.title.startsWith('Tests:')).reduce((a, s) => a + s.items.length, 0);
-            const firstDetail = String(tests[0].i.detail || tests[0].i.text).split('[')[0].trim();
-            parts.push(tests.length + (total ? ' of ' + total : '') + ' test cases did not match' + (firstDetail ? ' (e.g., ' + short(firstDetail, 80) + ')' : ''));
-          }
-          if (logic.length) parts.push('the logic area is short of the required IF formulas (' + short(logic[0].i.text, 70) + ')');
-          why = (parts.join('; ') || 'a check did not pass') + '.';
-        }
-        out.push('- ' + c.label.replace(/ \(.*\)$/, '') + ' (-' + c.max + '): ' + why);
+        if (logic.length) parts.push('the logic area is short of the required IF formulas (' + short(logic[0].i.text, 70) + ')');
+        why = parts.join('; ') || 'a check did not pass';
       }
+      bullets.push('* ' + c.label.replace(/ \(.*\)$/, '') + ': ' + why + '. (-' + c.max + ' points)');
     }
-    const ci = (r.cover && r.cover.present ? (r.cover.issues || []) : ['Submission Info tab missing']).filter((x) => !/^reflection/i.test(x));
-    if (ci.length) out.push('Submission Info tab needs attention: ' + ci.join('; ') + '.');
-    if (r.status === 'NO_CODE') out.push('No submission code was found in your file.');
-    if (closingLine) out.push(closingLine);
+    if (r.reflPts === 0) bullets.push('* Reflection on the Submission Info tab. (-' + r.reflMax + ' points)');
+    if (opts.scratchMissing) bullets.push('* Uploaded scratchwork. (-' + Checker_manualScratch() + ' points)');
+    const n = bullets.length, words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], out = [];
+    if (!n) out.push(pick(OPENERS, r, 0) + who + '. Everything looks good, and all of the automated checks passed.');
+    else {
+      const lead = n <= 2 ? 'Your spreadsheet looks pretty good. However, ' + (words[n] || n) + (n === 1 ? ' thing needs' : ' things need') + ' attention:'
+        : n === 3 ? 'Your spreadsheet is off to a solid start. Here are ' + words[n] + ' things to look at:' : 'There is more to do on the spreadsheet. Here is what to look at:';
+      out.push(lead.replace(/^/, hi ? hi + ', ' : '').replace(/^(\S+), (Your|There)/, (m, nme, w) => nme + ', ' + w.toLowerCase()), '', ...bullets);
+    }
+    if (opts.note && String(opts.note).trim()) out.push('', String(opts.note).trim());
+    const close = closingLine || pick(CLOSINGS, r, 3);
+    out.push('', close);
     return out.join('\n');
   }
-
+  const Checker_manualScratch = () => 10;
 
   // ---- Reflection keyword scan: a reading aid for the instructor. It affects no points and is never shown to students. ----
   const TERM_GROUPS = [
@@ -216,5 +219,5 @@
     .map((e) => [q('(no file found)'), e.id || '', '', '', ...COLS.map(() => ''), '', 'CODE_NO_FILE', 'quiz', e.code.points, '', '', '', '', '', '', '', '', '', q(e.code.student), '', ''].join(','));
   const noCodeCount = (codes) => (codes || []).filter((e) => !e.code && (e.id || e.name)).length;
 
-  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, feedback, setClosing, DEFAULT_CLOSING, scanReflection, highlightSegments, TERM_GROUPS, csvHeader, csvRow, orphanRows, noCodeCount };
+  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, feedback, setClosing, scanReflection, highlightSegments, TERM_GROUPS, csvHeader, csvRow, orphanRows, noCodeCount };
 });

@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.6.3';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.6.5';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -39,7 +39,7 @@
     // Automated points. All-or-nothing: a category earns its points only if every check in it passes.
     // Reflection (10), scratchwork (10) and the upload question (1) are graded in Canvas, not here.
     points: {
-      base: { layout: 5, ops: 10, instructions: 10 },   // sums to 25
+      base: { layout: 5, ops: 15, instructions: 5 },   // sums to 25
       calc: { 'Simple Interest': 8, 'Compound Interest': 8, 'Continuous Compounded Interest': 8, 'Future Value': 8, 'Present Value': 8 },
       tax: 8, apy: 7, ec: 2
     },

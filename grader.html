@@ -95,7 +95,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <table class="kt">
     <tr><th>Worked with, minutes</th><td>Self-reported. Unusually low times, or several students with the same unusual answers, are worth a look. They are not evidence on their own.</td></tr>
     <tr><th>AI statement</th><td>The student chose "did not use AI tools" or "used AI tools" and described how. Compare it with what you see in the work.</td></tr>
-    <tr><th>Feedback</th><td>Each row's details include a text box with short feedback for the student: a greeting by first name, the automated score, each category that lost points with a one-line reason, and any Submission Info items to fix. Click in the box to select all, then copy it into SpeedGrader. The closing line (under step 3, pre-filled with an end-of-semester thank you; edit or clear it) is added to the end. The reflection is never mentioned. The CSV has the same text in its last column.</td></tr>
+    <tr><th>Feedback</th><td>Each row's details include a text box with feedback for the student in your style: an opening that varies (Great work, Good work, Nice job...), \"Everything looks good\" when all automated checks passed, or a short bulleted list of what to fix with the points in parentheses, then your optional personal note, then a thank-you line. Tick \"Scratchwork not submitted\" to add that line, and type a personal note (for example about their career) before copying. Click in the box to select all, then paste into SpeedGrader. A missing reflection adds a \"-10 points\" line. The reflection itself is never discussed. The CSV has the same text (without a note) in its last column.</td></tr>
     <tr><th>Reflection keywords</th><td>In the row details the reflection is highlighted by topic: blue = what they learned, purple = tools, green = career and relevance, orange = struggle and growth. The chips show how many terms matched, and a red note appears when a group has none (for example, no career terms). Typos are partly handled. This is a reading aid only: it gives no points and does not detect AI-written text.</td></tr>
     <tr><th>Reflection</th><td>Shown in full in the row details, with its word count, so you can grade it without opening the file. The grader does not try to detect AI-written text.</td></tr>
     <tr><th>Name check</th><td>The typed name is compared with the file name. A copied file often keeps the original student's name.</td></tr>
@@ -126,7 +126,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <legend>3. Grading seed</legend>
   <label for="seed">Any whole number <span class="hint">(students never see it; use the same number if you rerun)</span></label>
   <input type="number" id="seed" step="1" value="">
-  <label for="closing" style="margin-top:.6rem;display:block">Closing line for student feedback <span class="hint">(added to the end of every feedback comment; edit it or clear it to remove)</span></label>
+  <label for="closing" style="margin-top:.6rem;display:block">Closing line for student feedback <span class="hint">(optional: leave blank and the grader varies the thank-you line from student to student; type one to use it for everyone)</span></label>
   <input type="text" id="closing" autocomplete="off" style="width:100%;box-sizing:border-box">
   <details style="margin-top:.6rem"><summary>Integrity settings (optional)</summary>
     <label for="token">Template marker <span class="hint">(the hidden token in the template; several allowed, separated by commas)</span></label>
@@ -233,9 +233,16 @@ function render() {
     const fh = el('div'); fh.appendChild(el('b', '', 'Failed checks behind those lost points (a category loses all its points if any one check in it fails): ')); td.appendChild(fh);
     if (r.fails.length) { const ul = el('ul'); r.fails.forEach((f) => ul.appendChild(el('li', '', f))); td.appendChild(ul); }
     else td.appendChild(el('div', '', 'None. Every automated check passed.'));
-    const fbh = el('div'); fbh.style.marginTop = '.6rem'; fbh.appendChild(el('b', '', 'Feedback for the student (select all and copy; covers the automated parts only):')); td.appendChild(fbh);
-    const ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 9; ta.style.width = '100%'; ta.style.boxSizing = 'border-box'; ta.style.fontFamily = 'system-ui,sans-serif';
-    ta.value = Grading.feedback(r); ta.addEventListener('focus', () => ta.select()); ta.addEventListener('click', (e) => e.stopPropagation()); td.appendChild(ta);
+    const fbh = el('div'); fbh.style.marginTop = '.6rem'; fbh.appendChild(el('b', '', 'Feedback for the student (click in the box to select all, then copy; automated parts only):')); td.appendChild(fbh);
+    const ctl = el('div'); ctl.style.margin = '.3rem 0'; ctl.addEventListener('click', (e) => e.stopPropagation());
+    const scl = el('label'); const scb = document.createElement('input'); scb.type = 'checkbox'; scl.appendChild(scb); scl.appendChild(document.createTextNode(' Scratchwork not submitted (adds "Uploaded scratchwork. (-10 points)")')); ctl.appendChild(scl);
+    const nl = el('div'); nl.appendChild(document.createTextNode('Personal note (optional, added before the thank-you): '));
+    const ni = document.createElement('input'); ni.type = 'text'; ni.style.width = '100%'; ni.style.boxSizing = 'border-box'; ni.placeholder = 'For example: I am glad you dug in and engaged.'; nl.appendChild(ni); ctl.appendChild(nl);
+    td.appendChild(ctl);
+    const ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 10; ta.style.width = '100%'; ta.style.boxSizing = 'border-box'; ta.style.fontFamily = 'system-ui,sans-serif';
+    const refreshFb = () => { ta.value = Grading.feedback(r, { note: ni.value, scratchMissing: scb.checked }); };
+    refreshFb(); scb.addEventListener('change', refreshFb); ni.addEventListener('input', refreshFb);
+    ta.addEventListener('focus', () => ta.select()); ta.addEventListener('click', (e) => e.stopPropagation()); td.appendChild(ta);
     dt.appendChild(td);
     tr.addEventListener('click', () => { dt.hidden = !dt.hidden; });
     tb.appendChild(tr); tb.appendChild(dt);
@@ -243,7 +250,6 @@ function render() {
   box.appendChild(tb);
 }
 
-$('closing').value = Grading.DEFAULT_CLOSING;
 $('onlyflag').addEventListener('change', render);
 $('dl').addEventListener('click', () => {
   const blob = new Blob(['﻿' + csvText], { type: 'text/csv' });
