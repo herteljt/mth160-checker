@@ -4,6 +4,12 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.7.1 (Fall 2026)
+- The personal note box now starts with a draft in your voice containing [TEXT] for you to complete, with a career line chosen from reflection keywords (accountant, marketing, finance, or general). Mentions of an Excel certification add a sentence about it. A red reminder shows while [TEXT] remains. Keywords account* and certif* added to the highlighter.
+
+## 1.7.0 (Fall 2026)
+- Feedback text no longer lists the Income Tax or APY tab as lost points when the tab was not attempted (no formulas in its answer cells). Scores and the grader's own Points lost line are unchanged. If those tabs were attempted but have errors, they are still listed.
+
 ## 1.6.9 (Fall 2026)
 - Partial credit on the five calculator tabs: points lost = tab points x (failed test cases / total), rounded down, at least 1 if any fail. Example: 1 of 3 Present Value tests failing is -2 of 8. All other categories stay all-or-nothing.
 

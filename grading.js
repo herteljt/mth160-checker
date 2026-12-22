@@ -142,7 +142,8 @@
     opts = opts || {};
     const res = r.res, sc = res.score, hi = firstName(r), who = hi ? ', ' + hi : '';
     const bullets = [];
-    for (const c of sc.categories.filter((x) => x.earned < x.max && !x.extra)) {
+    const skipped = sc.categories.filter((x) => x.earned < x.max && !x.extra && x.attempted === false);
+    for (const c of sc.categories.filter((x) => x.earned < x.max && !x.extra && x.attempted !== false)) {
       const bad = [];
       for (const s of res.sections) for (const i of s.items) if (!i.ok && keyOf(s, i) === c.key) bad.push({ s, i });
       let why = '';
@@ -169,7 +170,7 @@
     if (r.reflPts === 0) bullets.push('* Reflection on the Submission Info tab. (-' + r.reflMax + ' points)');
     if (opts.scratchMissing) bullets.push('* Uploaded scratchwork. (-' + Checker_manualScratch() + ' points)');
     const n = bullets.length, words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], out = [];
-    if (!n) out.push(pick(OPENERS, r, 0) + who + '. Everything looks good, and all of the automated checks passed.');
+    if (!n) out.push(pick(OPENERS, r, 0) + who + (skipped.length ? '. Everything you completed looks good.' : '. Everything looks good, and all of the automated checks passed.'));
     else {
       const lead = n <= 2 ? 'Your spreadsheet looks pretty good. However, ' + (words[n] || n) + (n === 1 ? ' thing needs' : ' things need') + ' attention:'
         : n === 3 ? 'Your spreadsheet is off to a solid start. Here are ' + words[n] + ' things to look at:' : 'There is more to do on the spreadsheet. Here is what to look at:';
@@ -185,8 +186,8 @@
   // ---- Reflection keyword scan: a reading aid for the instructor. It affects no points and is never shown to students. ----
   const TERM_GROUPS = [
     { key: 'learned', label: 'What they learned', terms: ['interest(?!ed|ing)', 'compound', 'continuous', 'present value', 'future value', 'apy\\b', 'annual percentage y\\w+', 'tax', 'bracket', 'progressive', 'credit car\\w*', 'daily balance', 'if\\b', 'and statement', 'formula', 'cell reference', 'troubleshoot', 'error', 'accura\\w*', 'attention to detail', 'drag'] },
-    { key: 'tools', label: 'Tools', terms: ['excel\\w*', 'spreadsheet', 'formula', 'function', 'cells?\\b'] },
-    { key: 'career', label: 'Career and relevance', terms: ['career', 'future(?!\\s+value)', 'job', 'business', 'marketing', 'sales', 'human resources', 'hr\\b', 'payroll', 'salar\\w*', 'budget\\w*', 'spending', 'costs?\\b', 'pricing', 'profitab\\w*', 'financ\\w*', 'finac\\w*', 'money', 'moneu', 'everyday', 'personal life', 'real[- ]world'] },
+    { key: 'tools', label: 'Tools', terms: ['excel\\w*', 'spreadsheet', 'formula', 'function', 'cells?\\b', 'certif\\w*'] },
+    { key: 'career', label: 'Career and relevance', terms: ['career', 'future(?!\\s+value)', 'job', 'business', 'marketing', 'account\\w*', 'sales', 'human resources', 'hr\\b', 'payroll', 'salar\\w*', 'budget\\w*', 'spending', 'costs?\\b', 'pricing', 'profitab\\w*', 'financ\\w*', 'finac\\w*', 'money', 'moneu', 'everyday', 'personal life', 'real[- ]world'] },
     { key: 'growth', label: 'Struggle and growth', terms: ['struggl\\w*', 'difficult', 'challeng\\w*', 'before this project', '(?:did not|didn.?t|was not|wasn.?t) (?:fully )?(?:understand|familiar)', 'familiar'] }
   ];
   const termRe = (g) => new RegExp('\\b(?:' + g.terms.join('|') + ')', 'gi');
@@ -208,6 +209,19 @@
     return segs;
   }
 
+  // Draft personal note in the instructor's voice. [TEXT] marks what he fills in by hand; the career line follows keywords in the reflection.
+  function suggestNote(text) {
+    const t = String(text || '');
+    const has = (re) => re.test(t);
+    const out = ["I'm glad [TEXT]."];
+    if (has(/certif\w*/i) && has(/excel/i)) out.push("It's great that you already hold an Excel certification, and I hope this project let you use it in a new way. [TEXT]");
+    if (has(/\baccount\w*/i)) out.push("I'm confident you'll be working with spreadsheets daily as an accountant.");
+    else if (has(/\bmarket\w*/i)) out.push("I'm confident the skills you built will serve you well in marketing, where so many decisions come down to the numbers.");
+    else if (has(/\b(?:financ\w*|finac\w*|banking|investing|investment\w*)/i)) out.push("I'm confident the skills you built will serve you well in finance.");
+    else out.push("I'm confident you'll find them useful in your future career.");
+    return out.join(' ');
+  }
+
   const csvHeader = () => HEADER.join(',');
   function csvRow(r) {
     const earned = Object.fromEntries(r.res.score.categories.map((c) => [c.key, c.earned]));
@@ -219,5 +233,5 @@
     .map((e) => [q('(no file found)'), e.id || '', '', '', ...COLS.map(() => ''), '', 'CODE_NO_FILE', 'quiz', e.code.points, '', '', '', '', '', '', '', '', '', q(e.code.student), '', ''].join(','));
   const noCodeCount = (codes) => (codes || []).filter((e) => !e.code && (e.id || e.name)).length;
 
-  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, feedback, setClosing, scanReflection, highlightSegments, TERM_GROUPS, csvHeader, csvRow, orphanRows, noCodeCount };
+  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, feedback, setClosing, scanReflection, highlightSegments, suggestNote, TERM_GROUPS, csvHeader, csvRow, orphanRows, noCodeCount };
 });

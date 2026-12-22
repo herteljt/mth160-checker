@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.6.9';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.7.1';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -422,6 +422,14 @@
       if (!c.ok && c.group === 'C' && present[c.key]) {
         const rs = results[c.key] || [], bad = rs.filter((r) => r.fails.length).length;
         if (rs.length && bad < rs.length) { c.tests = rs.length; c.testsFailed = bad; c.earned = c.max - Math.min(c.max, Math.max(1, Math.floor(c.max * bad / rs.length))); }
+      }
+    });
+    // Tax and APY are the upper-tier (A / AB) work. A tab with no formulas in its answer cells counts as not attempted,
+    // which the feedback leaves out instead of listing as lost points.
+    cats.forEach((c) => {
+      if ((c.key === TAX || c.key === APY) && !c.ok) {
+        const rs = results[c.key] || [];
+        c.attempted = !!present[c.key] && rs.some((r) => r.fails.some((f) => !/is not a formula$/.test(f)) || r.fails.length === 0);
       }
     });
     const sumOf = (list) => list.reduce((a, c) => a + c.earned, 0);
