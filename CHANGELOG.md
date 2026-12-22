@@ -4,6 +4,9 @@ Versions follow MAJOR.MINOR.PATCH.
 - MAJOR or MINOR: the template layout, tested cells, or grading rules changed. Students must use the matching template (the checker compares major.minor).
 - PATCH: wording, messages, packaging, or fixes that do not change what is tested.
 
+## 1.6.9 (Fall 2026)
+- Partial credit on the five calculator tabs: points lost = tab points x (failed test cases / total), rounded down, at least 1 if any fail. Example: 1 of 3 Present Value tests failing is -2 of 8. All other categories stay all-or-nothing.
+
 ## 1.6.8 (Fall 2026)
 - LOG and LOG10 are accepted on the Compound Interest, Future Value, and Present Value tabs only (the answer there is a ratio of logs, so the base cancels). Continuous Compounded Interest must use LN. Other functions are still flagged.
 

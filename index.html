@@ -163,7 +163,7 @@ $('f').addEventListener('change', async (ev) => {
     const s1 = el('span'); s1.style.background = '#2e7d32'; a.appendChild(s1); a.appendChild(document.createTextNode('Points earned: ' + res.score.core));
     const s2 = el('span'); s2.style.background = '#c62828'; b.appendChild(s2); b.appendChild(document.createTextNode('Points not yet earned: ' + (res.score.max - res.score.core)));
     lg.appendChild(a); lg.appendChild(b); side.appendChild(lg);
-    side.appendChild(el('p', 'note', 'A category earns its points only when every check in it passes. Instructions quality, scratchwork, and your reflection are graded separately.'));
+    side.appendChild(el('p', 'note', 'Most categories earn their points only when every check in them passes; each of the five calculator tabs loses points in proportion to the test cases that fail. Instructions quality, scratchwork, and your reflection are graded separately.'));
     box.appendChild(side);
     sc.appendChild(box);
     sc.appendChild(gradeBox(res));
@@ -171,7 +171,7 @@ $('f').addEventListener('change', async (ev) => {
     const more = el('details', 'more'); more.appendChild(el('summary', '', 'Show detailed breakdown by category'));
     const tb = el('table'); const hd = el('tr'); ['Category', 'Points'].forEach((h) => hd.appendChild(el('th', '', h))); tb.appendChild(hd);
     for (const c of res.score.categories) {
-      const tr = el('tr', c.ok ? 'ok' : 'no'); tr.appendChild(el('td', '', c.label)); tr.appendChild(el('td', 'n', c.earned + ' / ' + c.max));
+      const tr = el('tr', c.earned === c.max ? 'ok' : 'no'); tr.appendChild(el('td', '', c.label)); tr.appendChild(el('td', 'n', c.earned + ' / ' + c.max));
       tb.appendChild(tr);
     }
     more.appendChild(tb); sc.appendChild(more);

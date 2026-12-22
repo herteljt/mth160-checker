@@ -4,7 +4,7 @@
   else root.Checker = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  const VERSION = '1.6.8';          // checker release. Keep in sync with package.json and CHANGELOG.md
+  const VERSION = '1.6.9';          // checker release. Keep in sync with package.json and CHANGELOG.md
 
   // ===== INSTRUCTOR SETTINGS: edit this block each semester =====
   const CONFIG = {
@@ -40,7 +40,7 @@
     apy: { logic: 'B23:B34' },
     // Credit card interest tab (extra credit): inputs B5:B10, outputs B12:B14, daily table D5:F34 (30 days)
     card: { logic: 'E5:E34', minIf: 30, days: 30, daysInYear: 365 },
-    // Automated points. All-or-nothing: a category earns its points only if every check in it passes.
+    // Automated points. All-or-nothing, except the five calculator tabs, which lose points in proportion to failed test cases.
     // Reflection (10), scratchwork (10) and the upload question (1) are graded in Canvas, not here.
     points: {
       base: { layout: 5, ops: 15, instructions: 5 },   // sums to 25
@@ -415,7 +415,15 @@
       { key: APY, group: 'A', label: 'APY Comparison Calculator', ok: passTab(APY) && apyLogicOk, max: P.apy },
       { key: CARD, group: 'E', label: 'Extra credit: Credit Card Interest', ok: passTab(CARD) && cardLogicOk, max: P.ec, extra: true }
     ];
-    cats.forEach((c) => { c.earned = c.ok ? c.max : 0; });
+    // The five calculator tabs earn partial credit: the loss is the tab's points times the share of failed test cases, rounded down
+    // (at least 1 point if any case fails). Every other category stays all-or-nothing.
+    cats.forEach((c) => {
+      c.earned = c.ok ? c.max : 0;
+      if (!c.ok && c.group === 'C' && present[c.key]) {
+        const rs = results[c.key] || [], bad = rs.filter((r) => r.fails.length).length;
+        if (rs.length && bad < rs.length) { c.tests = rs.length; c.testsFailed = bad; c.earned = c.max - Math.min(c.max, Math.max(1, Math.floor(c.max * bad / rs.length))); }
+      }
+    });
     const sumOf = (list) => list.reduce((a, c) => a + c.earned, 0);
     const score = { categories: cats, total: sumOf(cats), core: sumOf(cats.filter((c) => !c.extra)), extra: sumOf(cats.filter((c) => c.extra)),
       max: cats.filter((c) => !c.extra).reduce((a, c) => a + c.max, 0) };

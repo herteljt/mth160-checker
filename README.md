@@ -11,8 +11,8 @@ The file is processed in the browser and never uploaded.
 4. Students use `index.html`. Do not link `grader.html` from anything students see. Its address is unlisted (`noindex`) but not secret.
 5. Do not upload student files to GitHub, even to a private repository, unless your institution has approved it. Both graders read files locally.
 
-## Scoring (automated, all-or-nothing)
-Points are set in `CONFIG.points` in `checker.js`. A category earns its points only if every check in it passes.
+## Scoring (automated)
+Points are set in `CONFIG.points` in `checker.js`. Most categories earn their points only if every check in them passes. The five calculator tabs earn partial credit: the loss is the tab's points times the share of failed test cases, rounded down, and at least 1 point if any case fails (1 of 3 Present Value tests failing is -2 of 8).
 
 | Category | Points | What must pass |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Code status values: `OK`, `OK_GRADING_SEED_DIFFERS`, `FILE_CHANGED`, `CLAIM_MISM
 
 ## Submission code
 After a check, the page shows a code such as
-`MTH160|1.6.8|Jordan_Smith|B111|C11111|T1|A1|E1|P81|S600473659|F1332120e|KDZR`
+`MTH160|1.6.9|Jordan_Smith|B111|C11111|T1|A1|E1|P81|S600473659|F1332120e|KDZR`
 (version, student, pass flags by category, points, test seed, file fingerprint, checksum).
 Students paste it into the Submission Info tab (the first tab of the template), save the file under the same name, and submit it. The instructor tools read the code out of each spreadsheet, so no quiz export is needed. The code cell is left out of the file fingerprint, so pasting the code does not change it, but any later change to the work does. The code is not tamper-proof (the checker runs in the browser), so the instructor tools recompute everything from the uploaded file.
 
@@ -48,7 +48,7 @@ tax brackets and rates, test incomes, and the number of IF formulas required.
 If the template's cell layout changes, update the cell addresses in `buildCases` and `testValues`.
 
 ## Versioning
-Current release: **1.6.8** (see `CHANGELOG.md`). The checker shows its version and the expected template
+Current release: **1.6.9** (see `CHANGELOG.md`). The checker shows its version and the expected template
 version in the page header and in every report. A file built on a different MAJOR or MINOR template version
 fails the version check; PATCH differences are ignored.
 

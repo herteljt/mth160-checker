@@ -101,7 +101,7 @@
     const COVER_TITLE = 'Submission Info tab';
     const fails = res.sections.filter((s) => s.title !== COVER_TITLE && s.title !== 'File').flatMap((s) => s.items.filter((i) => !i.ok).map((i) => s.title + ' - ' + i.text));
     const cover = res.cover || { present: false, issues: [] };
-    const missed = res.score.categories.filter((c) => !c.ok && !c.extra).map((c) => c.label);
+    const missed = res.score.categories.filter((c) => c.earned < c.max && !c.extra).map((c) => c.label);
     const flagged = missed.length > 0 || !['n/a', 'OK'].includes(status) || ['ALTERED', 'MISSING'].includes(ig.marker) || ig.trap.length > 0 || cover.issues.length > 0;
     // Reflection points: awarded when a reflection of at least CONFIG.manual.reflectionMinWords words is present (quality is scored by hand).
     const M = Checker.CONFIG.manual, reflPts = cover.present && cover.words >= M.reflectionMinWords ? M.reflection : 0;
@@ -142,7 +142,7 @@
     opts = opts || {};
     const res = r.res, sc = res.score, hi = firstName(r), who = hi ? ', ' + hi : '';
     const bullets = [];
-    for (const c of sc.categories.filter((x) => !x.ok && !x.extra)) {
+    for (const c of sc.categories.filter((x) => x.earned < x.max && !x.extra)) {
       const bad = [];
       for (const s of res.sections) for (const i of s.items) if (!i.ok && keyOf(s, i) === c.key) bad.push({ s, i });
       let why = '';
@@ -164,7 +164,7 @@
         if (logic.length) parts.push('the logic area is short of the required IF formulas (' + short(logic[0].i.text, 70) + ')');
         why = parts.join('; ') || 'a check did not pass';
       }
-      bullets.push('* ' + c.label.replace(/ \(.*\)$/, '') + ': ' + why + '. (-' + c.max + ' points)');
+      bullets.push('* ' + c.label.replace(/ \(.*\)$/, '') + ': ' + why + '. (-' + (c.max - c.earned) + (c.max - c.earned === 1 ? ' point)' : ' points)'));
     }
     if (r.reflPts === 0) bullets.push('* Reflection on the Submission Info tab. (-' + r.reflMax + ' points)');
     if (opts.scratchMissing) bullets.push('* Uploaded scratchwork. (-' + Checker_manualScratch() + ' points)');

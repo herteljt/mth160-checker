@@ -54,7 +54,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
 
   <h3>Columns</h3>
   <table class="kt">
-    <tr><th>Auto score</th><td>Points earned, as "earned / possible" (out of 90: the 80 automated points plus 10 for having a reflection). Extra credit is shown as "+ 2 EC". A category earns its points only if every check in it passes.</td></tr>
+    <tr><th>Auto score</th><td>Points earned, as "earned / possible" (out of 90: the 80 automated points plus 10 for having a reflection). Extra credit is shown as "+ 2 EC". A category earns its points only if every check in it passes, except the five calculator tabs: each loses its points in proportion to the failed test cases, rounded down (for example, 1 of 3 Present Value tests failing is -2 of 8; at least -1 if any fail).</td></tr>
     <tr><th>Categories without points</th><td>Which categories lost points. Click the row for the exact failed checks.</td></tr>
     <tr><th>Code</th><td>Whether the submission code matches the file (see below). The word in parentheses says where the code was found: <b>file</b> (pasted in the spreadsheet) or <b>quiz</b> (quiz export).</td></tr>
     <tr><th>Submission Info</th><td>"complete", or the fields on the student's Submission Info tab that are missing or wrong: name, people worked with, minutes, AI statement, AI description (when AI was used), reflection length (200 to 250 words), signature, and whether the typed name matches the file name. This is not part of the automated score. Any issue puts the row in the review list.</td></tr>
@@ -226,11 +226,11 @@ function render() {
     td.appendChild(el('div', 'hint', 'Reflection points: ' + (r.reflPts ? '+' + r.reflPts + ' added to the score above because a reflection is present (' + r.cover.words + ' words). Adjust by hand if the quality does not earn them.' : '0 added (no reflection of at least ' + Checker.CONFIG.manual.reflectionMinWords + ' words was found).')));
     const fsec = r.res.sections.find((x) => x.title === 'File');
     if (fsec && fsec.items.some((i) => !i.ok)) { const fnn = el('div', 'hint', 'Note: the file name is not First_Last.xlsx. No points are lost for this.'); fnn.style.margin = '.4rem 0'; td.appendChild(fnn); }
-    const lost = s.categories.filter((c) => !c.ok);
+    const lost = s.categories.filter((c) => c.earned < c.max);
     const ph = el('div'); ph.appendChild(el('b', '', 'Points lost: '));
-    ph.appendChild(document.createTextNode(lost.length ? lost.map((c) => c.label.replace(/ \(.*\)$/, '') + ' (' + (c.extra ? 'extra credit ' : '') + '-' + c.max + ')').join('; ') + '. Total automated: ' + s.core + ' of ' + s.max + (s.extra ? ' + ' + s.extra + ' extra credit' : '') : 'none. ' + s.core + ' of ' + s.max + (s.extra ? ' + ' + s.extra + ' extra credit' : '')));
+    ph.appendChild(document.createTextNode(lost.length ? lost.map((c) => c.label.replace(/ \(.*\)$/, '') + ' (' + (c.extra ? 'extra credit ' : '') + '-' + (c.max - c.earned) + ')').join('; ') + '. Total automated: ' + s.core + ' of ' + s.max + (s.extra ? ' + ' + s.extra + ' extra credit' : '') : 'none. ' + s.core + ' of ' + s.max + (s.extra ? ' + ' + s.extra + ' extra credit' : '')));
     td.appendChild(ph);
-    const fh = el('div'); fh.appendChild(el('b', '', 'Failed checks behind those lost points (a category loses all its points if any one check in it fails): ')); td.appendChild(fh);
+    const fh = el('div'); fh.appendChild(el('b', '', 'Failed checks behind those lost points (most categories lose all their points if any one check fails; each calculator tab loses points in proportion to the test cases that fail): ')); td.appendChild(fh);
     if (r.fails.length) { const ul = el('ul'); r.fails.forEach((f) => ul.appendChild(el('li', '', f))); td.appendChild(ul); }
     else td.appendChild(el('div', '', 'None. Every automated check passed.'));
     const fbh = el('div'); fbh.style.marginTop = '.6rem'; fbh.appendChild(el('b', '', 'Feedback for the student (click in the box to select all, then copy; automated parts only):')); td.appendChild(fbh);
