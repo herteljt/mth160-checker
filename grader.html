@@ -93,6 +93,7 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <table class="kt">
     <tr><th>Worked with, minutes</th><td>Self-reported. Unusually low times, or several students with the same unusual answers, are worth a look. They are not evidence on their own.</td></tr>
     <tr><th>AI statement</th><td>The student chose "did not use AI tools" or "used AI tools" and described how. Compare it with what you see in the work.</td></tr>
+    <tr><th>Feedback</th><td>Each row's details include a text box with short feedback for the student: a greeting by first name, the automated score, each category that lost points with a one-line reason, and any Submission Info items to fix. Click in the box to select all, then copy it into SpeedGrader. The optional closing line (under step 3) is added to the end. The reflection is never mentioned. The CSV has the same text in its last column.</td></tr>
     <tr><th>Reflection</th><td>Shown in full in the row details, with its word count, so you can grade it without opening the file. The grader does not try to detect AI-written text.</td></tr>
     <tr><th>Name check</th><td>The typed name is compared with the file name. A copied file often keeps the original student's name.</td></tr>
   </table>
@@ -122,6 +123,8 @@ The grading seed and integrity settings are typed in here and are never stored.<
   <legend>3. Grading seed</legend>
   <label for="seed">Any whole number <span class="hint">(students never see it; use the same number if you rerun)</span></label>
   <input type="number" id="seed" step="1" value="">
+  <label for="closing" style="margin-top:.6rem;display:block">Closing line for student feedback <span class="hint">(optional; added to the end of every feedback comment, for example "Come see me with questions.")</span></label>
+  <input type="text" id="closing" autocomplete="off" style="width:100%;box-sizing:border-box">
   <details style="margin-top:.6rem"><summary>Integrity settings (optional)</summary>
     <label for="token">Template marker <span class="hint">(the hidden token in the template; several allowed, separated by commas)</span></label>
     <input type="text" id="token" autocomplete="off">
@@ -214,6 +217,9 @@ function render() {
     const fh = el('div'); fh.appendChild(el('b', '', 'Failed checks behind those lost points (a category loses all its points if any one check in it fails): ')); td.appendChild(fh);
     if (r.fails.length) { const ul = el('ul'); r.fails.forEach((f) => ul.appendChild(el('li', '', f))); td.appendChild(ul); }
     else td.appendChild(el('div', '', 'None. Every automated check passed.'));
+    const fbh = el('div'); fbh.style.marginTop = '.6rem'; fbh.appendChild(el('b', '', 'Feedback for the student (select all and copy; covers the automated parts only):')); td.appendChild(fbh);
+    const ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 9; ta.style.width = '100%'; ta.style.boxSizing = 'border-box'; ta.style.fontFamily = 'system-ui,sans-serif';
+    ta.value = Grading.feedback(r); ta.addEventListener('focus', () => ta.select()); ta.addEventListener('click', (e) => e.stopPropagation()); td.appendChild(ta);
     dt.appendChild(td);
     tr.addEventListener('click', () => { dt.hidden = !dt.hidden; });
     tb.appendChild(tr); tb.appendChild(dt);
@@ -244,6 +250,7 @@ $('run').addEventListener('click', async () => {
     graded = [];
     for (let i = 0; i < files.length; i++) {
       prog.textContent = 'Grading ' + (i + 1) + ' of ' + files.length + ': ' + files[i].name; await tick();
+      Grading.setClosing($('closing').value);
       try { graded.push(Grading.gradeOne({ XLSX, HyperFormula, Checker, fileName: files[i].name, data: files[i].data, seed, codes, token, trap })); }
       catch (e) { sum.textContent = 'Could not read ' + files[i].name + ': ' + e.message; throw e; }
     }

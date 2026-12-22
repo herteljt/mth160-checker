@@ -7,7 +7,7 @@
 
   const KEYS = ['layout', 'ops', 'instr', 'Simple Interest', 'Compound Interest', 'Continuous Compounded Interest', 'Future Value', 'Present Value', 'Income Tax Estimator', 'APY Calculator', 'Extra Credit - Card Interest'];
   const COLS = ['layout', 'ops', 'instr', 'SI', 'CI', 'CC', 'FV', 'PV', 'tax', 'apy', 'ec'];
-  const HEADER = ['file', 'student_id', 'auto_score', 'max', ...COLS, 'failed_checks', 'code_status', 'code_source', 'claimed_score', 'marker', 'trap_word', 'checker_version', 'template_version', 'minutes', 'worked_with', 'ai_use', 'reflection_words', 'cover_issues', 'failures'];
+  const HEADER = ['file', 'student_id', 'auto_score', 'max', ...COLS, 'failed_checks', 'code_status', 'code_source', 'claimed_score', 'marker', 'trap_word', 'checker_version', 'template_version', 'minutes', 'worked_with', 'ai_use', 'reflection_words', 'cover_issues', 'failures', 'feedback'];
 
   const q = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
 
@@ -106,16 +106,81 @@
     return { fileName, orig, res, ig, status, source, claimed, fails, missed, cover, flagged };
   }
 
+
+  // ---- Student feedback (plain text the instructor can copy into SpeedGrader). Covers the automated parts only; the reflection is never mentioned. ----
+  let closingLine = '';
+  const setClosing = (t) => { closingLine = String(t || '').trim(); };
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+  function firstName(r) {
+    // The file name (First_Last) is who Canvas says submitted; the typed name is the fallback.
+    const stem = String(r.orig.name || '').replace(/\.xlsx$/i, '');
+    const cn = r.cover && r.cover.present && r.cover.name ? String(r.cover.name).trim().split(/\s+/)[0] : '';
+    const n = ((stem.includes('_') ? stem.split('_')[0] : '') || cn || stem.split(/[_\s]+/)[0] || '').replace(/[^A-Za-z'\-]/g, '');
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
+  }
+  // Which scored category a failed check belongs to.
+  function keyOf(section, item) {
+    const t = section.title;
+    if (t === 'File' || t === 'Template version') return 'layout';
+    if (t === 'Tabs and instructions') return /written instructions/.test(item.text) ? 'instr' : 'layout';
+    if (t === 'Allowed functions') return 'ops';
+    if (t === 'IF-statement logic') return /APY/i.test(item.text) ? 'APY Calculator' : /Card/i.test(item.text) ? 'Extra Credit - Card Interest' : 'Income Tax Estimator';
+    const m = /^Tests: (.*?)( \(extra credit\))?$/.exec(t);
+    return m ? m[1] : null;
+  }
+  const short = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '...' : t; };
+  function feedback(r) {
+    const res = r.res, sc = res.score, hi = firstName(r);
+    const out = [];
+    out.push('Thanks' + (hi ? ', ' + hi : '') + '.');
+    out.push('Automated spreadsheet score: ' + sc.core + ' of ' + sc.max + (sc.extra ? ' (+' + sc.extra + ' extra credit)' : '') + '.');
+    const lost = sc.categories.filter((c) => !c.ok);
+    const coreLost = lost.filter((c) => !c.extra);
+    if (!coreLost.length) out.push('All required automated checks passed.');
+    else {
+      out.push('Points lost:');
+      for (const c of coreLost) {
+        const bad = [];
+        for (const s of res.sections) for (const i of s.items) if (!i.ok && keyOf(s, i) === c.key) bad.push({ s, i });
+        let why = '';
+        if (c.key === 'ops') {
+          const det = bad.map((b2) => String(b2.i.detail || '')).join('; ');
+          const fn = [...new Set((det.match(/uses ([A-Za-z.]+)/g) || []).map((x) => x.slice(5).toUpperCase()))], tabs = [...new Set((det.match(/(?:^|; )([^;!]+)!/g) || []).map((x) => x.replace(/^; /, '').slice(0, -1)))];
+          why = 'a function other than IF, AND, OR, LN, EXP was used' + (fn.length ? ' (found ' + fn.join(', ') + (tabs.length ? ' on ' + tabs.join(', ') : '') + ')' : '') + '.';
+        }
+        else if (c.key === 'instr') { const tabs = bad.map((b) => (/"([^"]+)"/.exec(b.i.text) || [])[1]).filter(Boolean); why = 'written instructions are missing or too short in ' + (tabs.length ? tabs.join(', ') : 'at least one tab') + '.'; }
+        else if (c.key === 'layout') why = bad.length ? 'did not pass: ' + short(bad.map((b) => b.i.text + (b.i.detail ? ' [' + short(b.i.detail, 50) + ']' : '')).join('; '), 170) + '.' : 'the file name, template version, or tabs did not match.';
+        else {
+          const logic = bad.filter((b) => b.s.title === 'IF-statement logic'), tests = bad.filter((b) => b.s.title !== 'IF-statement logic');
+          const parts = [];
+          if (tests.length) {
+            const total = res.sections.filter((s) => keyOf(s, { text: '' }) === c.key && s.title.startsWith('Tests:')).reduce((a, s) => a + s.items.length, 0);
+            const firstDetail = String(tests[0].i.detail || tests[0].i.text).split('[')[0].trim();
+            parts.push(tests.length + (total ? ' of ' + total : '') + ' test cases did not match' + (firstDetail ? ' (e.g., ' + short(firstDetail, 80) + ')' : ''));
+          }
+          if (logic.length) parts.push('the logic area is short of the required IF formulas (' + short(logic[0].i.text, 70) + ')');
+          why = (parts.join('; ') || 'a check did not pass') + '.';
+        }
+        out.push('- ' + c.label.replace(/ \(.*\)$/, '') + ' (-' + c.max + '): ' + why);
+      }
+    }
+    const ci = (r.cover && r.cover.present ? (r.cover.issues || []) : ['Submission Info tab missing']).filter((x) => !/^reflection/i.test(x));
+    if (ci.length) out.push('Submission Info tab needs attention: ' + ci.join('; ') + '.');
+    if (r.status === 'NO_CODE') out.push('No submission code was found in your file.');
+    if (closingLine) out.push(closingLine);
+    return out.join('\n');
+  }
+
   const csvHeader = () => HEADER.join(',');
   function csvRow(r) {
     const earned = Object.fromEntries(r.res.score.categories.map((c) => [c.key, c.earned]));
     return [q(r.fileName.split(/[\\/]/).pop()), r.orig.userId || '', r.res.score.total, r.res.score.max, ...KEYS.map((k) => earned[k]), r.res.failed, r.status, r.source, r.claimed,
       r.ig.marker, q(r.ig.trap.join(' ')), r.res.version, r.res.templateVersion || 'none',
-      r.cover.minutes == null ? '' : r.cover.minutes, q(r.cover.people || ''), r.cover.ai || '', r.cover.present ? r.cover.words : '', q((r.cover.present ? r.cover.issues : ['Submission Info tab missing']).join(' | ')), q(r.fails.join(' | '))].join(',');
+      r.cover.minutes == null ? '' : r.cover.minutes, q(r.cover.people || ''), r.cover.ai || '', r.cover.present ? r.cover.words : '', q((r.cover.present ? r.cover.issues : ['Submission Info tab missing']).join(' | ')), q(r.fails.join(' | ')), q(feedback(r))].join(',');
   }
   const orphanRows = (codes) => (codes || []).filter((e) => !e.used && e.code)
-    .map((e) => [q('(no file found)'), e.id || '', '', '', ...COLS.map(() => ''), '', 'CODE_NO_FILE', 'quiz', e.code.points, '', '', '', '', '', '', '', '', '', q(e.code.student)].join(','));
+    .map((e) => [q('(no file found)'), e.id || '', '', '', ...COLS.map(() => ''), '', 'CODE_NO_FILE', 'quiz', e.code.points, '', '', '', '', '', '', '', '', '', q(e.code.student), ''].join(','));
   const noCodeCount = (codes) => (codes || []).filter((e) => !e.code && (e.id || e.name)).length;
 
-  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, csvHeader, csvRow, orphanRows, noCodeCount };
+  return { KEYS, COLS, HEADER, parseCsv, originalName, parseCodes, integrity, gradeOne, feedback, setClosing, csvHeader, csvRow, orphanRows, noCodeCount };
 });
